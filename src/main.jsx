@@ -631,15 +631,15 @@ function SentenceBuilder({game,level,lesson,onSolved}){
    <div className="builder-v29-head">
      <div className="builder-v29-title">
        <small>🧩 BOUW DE ZIN <span className="builder-xp-inline">max 20 VP</span></small>
-       <h2>Zet de zin in<br/>goede volgorde</h2>
+       <h2>Zet de zin in goede volgorde</h2>
        <p>Sleep de woorden naar de juiste plek.</p>
-       <p className="builder-progress">{(idx%pool.length)+1} van {pool.length}</p>
+       <p className="builder-progress">{(idx%pool.length)+1} van {pool.length}</p><div className="premium-question-progress"><i style={{width:`${((idx%pool.length)+1)/pool.length*100}%`}}/></div>
      </div>
      <div className="builder-v29-tools" aria-label="Hulpmiddelen">
-       <span className="spark s1">✦</span><span className="spark s2">✦</span><span className="spark s3">✦</span>
-       <button onClick={showHint} aria-label="Hint" title="Hint">💡</button>
-       <button onClick={()=>{speak(s.spoken||s.latin,.78,'sentence',s.id);setCoachMessage({type:'listen',text:'Luister goed naar het ritme en zeg de zin daarna rustig na.'})}} aria-label="Luister" title="Luister">🎧</button>
-       <button onClick={revealAnswer} aria-label="Antwoord" title="Antwoord">👀</button>
+       
+       <button onClick={showHint} aria-label="Hint" title="Hint"><Sparkles/></button>
+       <button onClick={()=>{speak(s.spoken||s.latin,.78,'sentence',s.id);setCoachMessage({type:'listen',text:'Luister goed naar het ritme en zeg de zin daarna rustig na.'})}} aria-label="Luister" title="Luister"><Headphones/></button>
+       <button onClick={revealAnswer} aria-label="Antwoord" title="Antwoord"><Eye/></button>
      </div>
    </div>
 
@@ -657,7 +657,7 @@ function SentenceBuilder({game,level,lesson,onSolved}){
      <div className="builder-v29-coach">
        <img src={coachSrc} alt="Farangis"/>
      </div>
-     {coachMessage&&<div className={`builder-v29-coach-note ${coachMessage.type||''}`}><small>{coachMessage.type==='tip'?'TIP VAN FARANGIS ✨':coachMessage.type==='listen'?'LUISTER MET FARANGIS 🎧':coachMessage.type==='correct'?'GOED GEDAAN ✨':coachMessage.type==='almost'?'BIJNA!':coachMessage.type==='help'?'HULP VAN FARANGIS':'FARANGIS'}</small><span>{coachMessage.text}</span></div>}
+     {<div className={`builder-v29-coach-note ${coachMessage?.type||''}`}><small>{coachMessage?.type==='tip'?'TIP VAN FARANGIS ✨':coachMessage?.type==='listen'?'LUISTER MET FARANGIS 🎧':coachMessage?.type==='correct'?'GOED GEDAAN ✨':coachMessage?.type==='almost'?'BIJNA!':coachMessage?.type==='help'?'HULP VAN FARANGIS':'FARANGIS'}</small><span>{coachMessage?.text||'Zet de woorden op de juiste plek.'}</span></div>}
      <div className="builder-v29-actions">
        <button className="ghost-game" onClick={reset}><RotateCcw/> Opnieuw</button>
        <button className="primary-game" disabled={answer.some(x=>!x)} onClick={result==='good'?next:check}>{result==='good'?((idx%pool.length)>=pool.length-1?'Afronden':'Volgende zin'):'Controleren'}</button>
@@ -669,19 +669,19 @@ function SentenceBuilder({game,level,lesson,onSolved}){
 
 function UnifiedGameTools({onHint,onListen,onAnswer}){
  return <div className="builder-v29-tools unified-game-tools" aria-label="Hulpmiddelen">
-   <span className="spark s1">✦</span><span className="spark s2">✦</span><span className="spark s3">✦</span>
-   <button onClick={onHint} aria-label="Hint" title="Hint">💡</button>
-   <button onClick={onListen} aria-label="Luister" title="Luister">🎧</button>
-   <button onClick={onAnswer} aria-label="Antwoord" title="Antwoord">👀</button>
+   
+   <button onClick={onHint} aria-label="Hint" title="Hint"><Sparkles/></button>
+   <button onClick={onListen} aria-label="Luister" title="Luister"><Headphones/></button>
+   <button onClick={onAnswer} aria-label="Antwoord" title="Antwoord"><Eye/></button>
  </div>
 }
 function UnifiedCoachZone({message,type='think',onReset,onPrimary,primaryLabel='Volgende',primaryDisabled=false}){
  const coachType=message?.type||type||'think', coachSrc=COACH_IMAGES[coachType]||COACH_IMAGES.think;
  return <div className="builder-v29-coach-zone unified-game-coach-zone">
    <div className="builder-v29-coach"><img src={coachSrc} alt="Farangis"/></div>
-   {message&&<div className={`builder-v29-coach-note ${message.type||''}`}>
-     <small>{message.type==='tip'?'TIP VAN FARANGIS ✨':message.type==='listen'?'LUISTER MET FARANGIS 🎧':message.type==='correct'?'GOED GEDAAN ✨':message.type==='almost'?'BIJNA!':message.type==='help'?'HULP VAN FARANGIS':message.type==='celebrate'?'TOP! 🎉':'FARANGIS'}</small>
-     <span>{message.text}</span>
+   {<div className={`builder-v29-coach-note ${message?.type||''}`}>
+     <small>{message?.type==='tip'?'TIP VAN FARANGIS ✨':message?.type==='listen'?'LUISTER MET FARANGIS 🎧':message?.type==='correct'?'GOED GEDAAN ✨':message?.type==='almost'?'BIJNA!':message?.type==='help'?'HULP VAN FARANGIS':message?.type==='celebrate'?'TOP! 🎉':'FARANGIS'}</small>
+     <span>{message?.text||'Kies rustig je antwoord.'}</span>
    </div>}
    <div className="builder-v29-actions">
      <button className="ghost-game" onClick={onReset}><RotateCcw/> Opnieuw</button>
@@ -702,7 +702,7 @@ function ListeningQuiz({game,level,lesson,onSolved}){
  const answer=o=>{if(choice)return;const ok=o.id===s.id;stats.current.total+=1;if(ok)stats.current.correct+=1;setChoice({id:o.id,ok});practice(game,`listen:${s.id}`,ok);if(ok){const pts=rewardFor(15,help);awardXP(game,pts,'luisterquiz',level);setCoachMessage({type:'correct',text:`Goed gehoord! +${pts} vliegerpunten ✨`})}else{setHelp(h=>({...h,wrong:h.wrong+1}));setCoachMessage({type:'almost',text:'Bijna. Probeer opnieuw; na fouten daalt de beloning iets.'})}};
  const reset=()=>{setChoice(null);setCoachMessage(null)};
  const next=()=>{if(idx>=pool.length-1){const r=saveMissionResult(game,level,'listen',stats.current.correct,stats.current.total);setFinished(r);if(r.passed)onSolved?.('listen');return}const n=idx+1;setIdx(n);setChoice(null);setCoachMessage(null);remember(game,'listen',n)};
- return <section className="game-card sentence-builder-v29 unified-game-card listening-unified"><div className="builder-v29-head unified-game-head"><div className="builder-v29-title"><small>🎧 LUISTERQUIZ <span className="builder-xp-inline">max 15 VP</span></small><h2>Luister en kies<br/>het juiste antwoord</h2><p>{idx+1} van {pool.length}</p></div><UnifiedGameTools onHint={hint} onListen={play} onAnswer={reveal}/></div><button className="unified-listen-main" onClick={play}><Headphones/> Luister</button><div className="quiz-options unified-choice-grid">{opts.map(o=><button key={o.id} onClick={()=>answer(o)} disabled={!!choice} className={choice?(o.id===s.id?'correct':choice.id===o.id?'wrong':'muted-answer'):''}>{o.id===s.id&&choice&&<Check/>}{choice?.id===o.id&&!choice.ok&&<X/>}{o.dutch}</button>)}</div><UnifiedCoachZone message={coachMessage} onReset={reset} onPrimary={choice?(choice.ok?next:reset):play} primaryLabel={choice?(choice.ok?(idx>=pool.length-1?'Afronden':'Volgende'):'Nog eens'):'Luisteren'}/></section>
+ return <section className="game-card sentence-builder-v29 unified-game-card listening-unified"><div className="builder-v29-head unified-game-head"><div className="builder-v29-title"><small>🎧 LUISTERQUIZ <span className="builder-xp-inline">max 15 VP</span></small><h2>Luister en kies het juiste antwoord</h2><p>{idx+1} van {pool.length}</p><div className="premium-question-progress"><i style={{width:`${(idx+1)/pool.length*100}%`}}/></div></div><UnifiedGameTools onHint={hint} onListen={play} onAnswer={reveal}/></div><button className="unified-listen-main" onClick={play}><Headphones/> Luister</button><div className="quiz-options unified-choice-grid">{opts.map(o=><button key={o.id} onClick={()=>answer(o)} disabled={!!choice} className={choice?(o.id===s.id?'correct':choice.id===o.id?'wrong':'muted-answer'):''}>{o.id===s.id&&choice&&<Check/>}{choice?.id===o.id&&!choice.ok&&<X/>}{o.dutch}</button>)}</div><UnifiedCoachZone message={coachMessage} onReset={reset} onPrimary={choice?(choice.ok?next:reset):play} primaryLabel={choice?(choice.ok?(idx>=pool.length-1?'Afronden':'Volgende'):'Nog eens'):'Luisteren'}/></section>
 }
 
 function PictureQuiz({game,level,lesson,onSolved}){
@@ -711,13 +711,13 @@ function PictureQuiz({game,level,lesson,onSolved}){
  useEffect(()=>{setChoice(null);setCoachMessage(null);setHelp({hint:false,revealed:false,wrong:0})},[w?.id]);
  if(finished)return <section className="game-card mission-finish-card"><Trophy/><small>PLAATJES AFGEROND</small><h2>{finished.accuracy}% goed</h2><p>{finished.passed?'Missie gehaald. Plaatjes telt mee voor je level.':'Je hebt meer dan 80% nodig. Probeer de hele ronde nog een keer.'}</p><button className="primary-game" onClick={()=>{if(finished.passed){onSolved?.('done')}else{stats.current={correct:0,total:0};setIdx(0);setFinished(null)}}}>{finished.passed?'Klaar':'Opnieuw proberen'}</button></section>;
  if(!w)return null; const spoken=w.spoken||w.latin;
- const hint=()=>{setHelp(h=>({...h,hint:true}));setCoachMessage({type:'tip',text:`Kijk goed naar de vier beelden en denk aan de betekenis van “${spoken}”.`})};
+ const hint=()=>{setHelp(h=>({...h,hint:true}));setCoachMessage({type:'tip',text:`Kijk goed naar de beelden en denk aan de betekenis van “${spoken}”.`})};
  const listen=()=>{speak(spoken,.78,'word',w.id);setCoachMessage({type:'listen',text:`Luister naar “${spoken}” en kijk daarna opnieuw naar de plaatjes.`})};
  const reveal=()=>{setHelp(h=>({...h,revealed:true}));setCoachMessage({type:'help',text:`“${spoken}” betekent “${w.dutch}”.`})};
  const answer=o=>{if(choice)return;const ok=o.id===w.id;stats.current.total+=1;if(ok)stats.current.correct+=1;setChoice({id:o.id,ok});practice(game,`picture:${w.id}`,ok);if(ok){const pts=rewardFor(10,help);awardXP(game,pts,'plaatjesquiz',level);setCoachMessage({type:'correct',text:`Precies! +${pts} vliegerpunten ✨`})}else{setHelp(h=>({...h,wrong:h.wrong+1}));setCoachMessage({type:'almost',text:'Bijna. Probeer opnieuw; na fouten daalt de beloning iets.'})}};
  const reset=()=>{setChoice(null);setCoachMessage(null)};
  const next=()=>{if(idx>=pool.length-1){const r=saveMissionResult(game,level,'picture',stats.current.correct,stats.current.total);setFinished(r);if(r.passed)onSolved?.('picture');return}const n=idx+1;setIdx(n);setChoice(null);setCoachMessage(null);remember(game,'picture',n)};
- return <section className="game-card sentence-builder-v29 unified-game-card picture-unified"><div className="builder-v29-head unified-game-head"><div className="builder-v29-title"><small>🖼️ PLAATJESQUIZ <span className="builder-xp-inline">max 10 VP</span></small><h2>Welke afbeelding<br/>hoort erbij?</h2><p>{idx+1} van {pool.length}</p></div><UnifiedGameTools onHint={hint} onListen={listen} onAnswer={reveal}/></div><div className="picture-word unified-picture-word">{spoken}</div><div className="picture-options unified-picture-grid">{opts.map(o=>{const correct=choice&&o.id===w.id,wrong=choice&&!choice.ok&&choice.id===o.id;return <button key={o.id} onClick={()=>answer(o)} disabled={!!choice} className={`${correct?'correct':''} ${wrong?'wrong':''} ${choice&&!correct&&!wrong?'muted-answer':''}`}><div className="picture-state">{correct?<Check/>:wrong?<X/>:null}</div><WordIllustration word={o}/><span>{o.dutch}</span></button>})}</div><UnifiedCoachZone message={coachMessage} onReset={reset} onPrimary={choice?(choice.ok?next:reset):listen} primaryLabel={choice?(choice.ok?(idx>=pool.length-1?'Afronden':'Volgende'):'Nog eens'):'Luisteren'}/></section>
+ return <section className="game-card sentence-builder-v29 unified-game-card picture-unified"><div className="builder-v29-head unified-game-head"><div className="builder-v29-title"><small>🖼️ PLAATJESQUIZ <span className="builder-xp-inline">max 10 VP</span></small><h2>Welke afbeelding hoort erbij?</h2><p>{idx+1} van {pool.length}</p><div className="premium-question-progress"><i style={{width:`${(idx+1)/pool.length*100}%`}}/></div></div><UnifiedGameTools onHint={hint} onListen={listen} onAnswer={reveal}/></div><div className="picture-word unified-picture-word">{spoken}</div><button className="premium-listen-word" onClick={listen}><Volume2/> Luister naar het woord</button><div className="picture-options unified-picture-grid">{opts.map(o=>{const correct=choice&&o.id===w.id,wrong=choice&&!choice.ok&&choice.id===o.id;return <button key={o.id} onClick={()=>answer(o)} disabled={!!choice} className={`${correct?'correct':''} ${wrong?'wrong':''} ${choice&&!correct&&!wrong?'muted-answer':''}`}><div className="picture-state">{correct?<Check/>:wrong?<X/>:null}</div><WordIllustration word={o}/>{choice&&<span>{o.dutch}</span>}</button>})}</div><UnifiedCoachZone message={coachMessage} onReset={reset} onPrimary={choice?(choice.ok?next:reset):listen} primaryLabel={choice?(choice.ok?(idx>=pool.length-1?'Afronden':'Volgende'):'Nog eens'):'Luisteren'}/></section>
 }
 
 function SpeedRound({game,level,lesson,onSolved}){
@@ -734,7 +734,7 @@ function SpeedRound({game,level,lesson,onSolved}){
  const reset=()=>{clearTimeout(feedbackTimer.current);setRunning(false);setSeconds(60);setScore(0);setQ(null);setOpts([]);setFeedback(null);setCoachMessage(null)};
  return <section className={`game-card sentence-builder-v29 unified-game-card speed-card speed-unified ${feedback?.ok?'speed-good':feedback&&!feedback.ok?'speed-bad':''}`}>
    <div className="builder-v29-head unified-game-head">
-     <div className="builder-v29-title"><small>⚡ SNELLE RONDE <span className="builder-xp-inline">max 5 VP per goed</span></small><h2>Vertaal zo snel<br/>mogelijk</h2><p>{running?`${seconds} seconden over`:'60 seconden · zo veel mogelijk goed'}</p></div>
+     <div className="builder-v29-title"><small>⚡ SNELLE RONDE <span className="builder-xp-inline">max 5 VP per goed</span></small><h2>Vertaal zo snel mogelijk</h2><p>{running?`${seconds} seconden over`:'60 seconden · zo veel mogelijk goed'}</p></div>
      <UnifiedGameTools onHint={hint} onListen={listen} onAnswer={reveal}/>
    </div>
    {!running&&seconds>0?<div className="unified-speed-start"><Zap/><p>Start de ronde en kies zo snel mogelijk het juiste antwoord.</p><button className="primary-game" onClick={start}>Start ronde</button></div>:running?<><div className="speed-prompt-card">
@@ -964,7 +964,7 @@ function Games({app,game,go,isAdmin=false,selectedLesson,clearSelectedLesson}){
  const enabled=activeMissionTypes(),totalParts=1+enabled.length,results=game.game.levelResults?.[level]||{},missions=new Set(enabled.filter(m=>results[m]?.passed===true)),adminOpen=isAdmin&&!!game.game.adminAllLevels,locked=!adminOpen&&level>game.level,wordsDone=levelWordsDone(game,level),seenCount=game.game.levelWordSeen?.[level]?.length||0,parts=(wordsDone?1:0)+missions.size,allPassed=wordsDone&&enabled.every(m=>results[m]?.passed===true);
  const choose=t=>{if(locked)return;if(t==='words'){go('words');return}if(!enabled.includes(t)&&MISSION_TYPES.includes(t))return;if(!adminOpen&&!wordsDone&&enabled.includes(t))return;if(t==='kite'&&!adminOpen){if(!allPassed||(game.game.kiteTickets||0)<=0)return;game.updateGame(g=>({...g,kiteTickets:Math.max(0,(g.kiteTickets||0)-1)}))}setType(t);game.updateGame(g=>({...g,lastGame:t}))};
  const reset=()=>setType(null);
- if(type){const done=()=>reset();return <div className={`screen focus-screen games-focus ${type==='kite'?'kite-game-active':''}`}><button className="focus-exit" onClick={reset}><ChevronLeft/> Level {level}</button>{type!=='kite'&&<PageHead eyebrow={`LEVEL ${level} · ${lesson.difficulty}`} title={type==='sentence'?'Bouw de zin':type==='listen'?'Luisteren':type==='picture'?'Plaatjes':'Snelle ronde'} sub={`${lesson.title} · hulp en fouten verlagen je vliegerpunten.`}/>}<ChallengeErrorBoundary key={`${type}-${level}`} onReset={reset}>{type==='sentence'?<SentenceBuilder game={game} level={level} lesson={lesson} onSolved={done}/>:type==='listen'?<ListeningQuiz game={game} level={level} lesson={lesson} onSolved={done}/>:type==='picture'?<PictureQuiz game={game} level={level} lesson={lesson} onSolved={done}/>:type==='speed'?<SpeedRound game={game} level={level} lesson={lesson} onSolved={done}/>:<KiteGameErrorBoundary onReset={reset}><KiteAdventure onExit={reset} onComplete={reset}/></KiteGameErrorBoundary>}</ChallengeErrorBoundary></div>}
+ if(type){const done=()=>reset();return <div className={`screen focus-screen games-focus ${type==='kite'?'kite-game-active':'premium-game-focus'}`}><button className="focus-exit" onClick={reset}><ChevronLeft/> Level {level}{type!=='kite'&&<span className="premium-game-name"> · {MISSION_LABELS[type]}</span>}</button>{type!=='kite'&&<PageHead eyebrow={`LEVEL ${level} · ${lesson.difficulty}`} title={type==='sentence'?'Bouw de zin':type==='listen'?'Luisteren':type==='picture'?'Plaatjes':'Snelle ronde'} sub={`${lesson.title} · hulp en fouten verlagen je vliegerpunten.`}/>}<ChallengeErrorBoundary key={`${type}-${level}`} onReset={reset}>{type==='sentence'?<SentenceBuilder game={game} level={level} lesson={lesson} onSolved={done}/>:type==='listen'?<ListeningQuiz game={game} level={level} lesson={lesson} onSolved={done}/>:type==='picture'?<PictureQuiz game={game} level={level} lesson={lesson} onSolved={done}/>:type==='speed'?<SpeedRound game={game} level={level} lesson={lesson} onSolved={done}/>:<KiteGameErrorBoundary onReset={reset}><KiteAdventure onExit={reset} onComplete={reset}/></KiteGameErrorBoundary>}</ChallengeErrorBoundary></div>}
  const tile=(m,Icon,title,accent,reward)=>{if(!enabled.includes(m))return null;const r=results[m],done=missions.has(m),blocked=!adminOpen&&!wordsDone;const chip={picture:{bg:'#DCEBDC',ink:'#225A40'},listen:{bg:'#F4D9D6',ink:'#A64941'},sentence:{bg:'#F1E2CD',ink:'#A86B20'},speed:{bg:'#F4DFA6',ink:'#A76812'}}[m];return <button key={m} className={`game-tile-v45 game-tile-v46 ${accent} ${done?'mission-done':''}`} disabled={blocked} onClick={()=>choose(m)}><span className="game-icon-chip game-icon-chip-v56" data-mission={m} style={{'--chip-bg':chip.bg,'--chip-ink':chip.ink}}>{blocked?<Lock/>:<Icon/>}</span><div className="game-tile-copy"><b>{title}</b><em>{blocked?'Eerst woorden leren':r?.total?`${r.accuracy}% goed`:reward}</em></div>{done&&<Check className="game-done-check"/>}</button>};
  return <div className="screen games-home-safe level-hub level-hub-v45 level-hub-v46 level-hub-v52 level-hub-v54 level-hub-v55">
   <button className="focus-exit" onClick={()=>{if(selectedLesson){clearSelectedLesson?.();go('path')}else go('today')}}><X/> Sluiten</button>
