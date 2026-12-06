@@ -76,3 +76,5 @@ export function trackWord(previous={},skill,ok,now=Date.now()){
 export function mastery(profile){return ['recognize','recall','listen','speak'].filter(s=>(profile?.[s]?.streak||0)>=3).length}
 export function dueWords(words,profiles,known=[],now=Date.now()){const seen=new Set(known.map(Number));return words.filter(w=>w.status!=='REJECTED'&&(profiles[w.id]||seen.has(Number(w.id)))).map(w=>({w,p:profiles[w.id]||{}})).filter(({p})=>!Object.keys(p).length||Object.values(p).some(s=>Date.parse(s.due)<=now)).sort((a,b)=>Object.values(b.p).reduce((n,s)=>n+(s.wrong||0),0)-Object.values(a.p).reduce((n,s)=>n+(s.wrong||0),0)).map(x=>x.w)}
 export function goalPercent(value,goal){return Math.max(0,Math.min(100,Math.round((Number(value)||0)/Math.max(1,Number(goal)||1)*100)))}
+
+export function studyStreak(days={},now=new Date(),target=10){let d=new Date(now),count=0;if((days[localDay(d)]||0)<target)d.setDate(d.getDate()-1);while((days[localDay(d)]||0)>=target){count++;d.setDate(d.getDate()-1)}return count}
