@@ -270,7 +270,8 @@ function AdminPanel({session,profile,enabledMissions=MISSION_TYPES,onMissionTogg
  const[users,setUsers]=useState([]),[name,setName]=useState(''),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[msg,setMsg]=useState('');
  const[workspace,setWorkspace]=useState(false),[recordType,setRecordType]=useState('word'),[cursor,setCursor]=useState(0),[audioReady,setAudioReady]=useState(false),[recording,setRecording]=useState(false),[audioUrl,setAudioUrl]=useState(null);
  const[recordedMap,setRecordedMap]=useState({}),[currentAudio,setCurrentAudio]=useState(null),[searchAudio,setSearchAudio]=useState('');
- const mediaRef=useRef(null),chunksRef=useRef([]);
+ const mediaRef=useRef(null),chunksRef=useRef([]),streamRef=useRef(null),mounted=useRef(true),urlRef=useRef(null);
+ useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;const mr=mediaRef.current;if(mr?.state==='recording'){mr.onstop=null;mr.stop()}streamRef.current?.getTracks().forEach(t=>t.stop());if(urlRef.current)URL.revokeObjectURL(urlRef.current)}},[]);
 
  const refresh=async()=>{const r=await fetch('/api/admin-users',{headers:{Authorization:`Bearer ${session.access_token}`}});const j=await r.json();if(r.ok)setUsers(j.users||[])};
  const loadAudioState=async()=>{
@@ -284,7 +285,8 @@ function AdminPanel({session,profile,enabledMissions=MISSION_TYPES,onMissionTogg
  const [validationFilter,setValidationFilter]=useState('pending');
  const cursorKey=(type,filter)=>`afghanFluentValidationCursor:${session.user.id}:${type}:${filter}`;
  const remembered=(type,filter)=>Number(readJsonStorage(cursorKey(type,filter),0))||0;
- const openWorkspace=type=>{setRecordType(type);setValidationFilter('pending');setCursor(remembered(type,'pending'));setSearchAudio('');setWorkspace(true);setMsg('')};
+ const filterKey=type=>`afghanFluentValidationFilter:${session.user.id}:${type}`;
+ const openWorkspace=type=>{const f=readJsonStorage(filterKey(type),'pending');const filter=['pending','validated','audio','all'].includes(f)?f:'pending';setRecordType(type);setValidationFilter(filter);setCursor(remembered(type,filter));setSearchAudio('');setWorkspace(true);setMsg('')};
  const items=recordType==='word'?allVocab:allSentences;
  const filteredItems=items.filter(x=>(validationFilter==='all'||(validationFilter==='pending'&&x.status!=='VALIDATED')||(validationFilter==='validated'&&x.status==='VALIDATED')||(validationFilter==='audio'&&audioReady&&!recordedMap[recordType+':'+Number(x.id)]))&&`${x.id} ${x.dutch} ${x.spoken||x.latin}`.toLowerCase().includes(searchAudio.trim().toLowerCase()));
  const ordered=filteredItems.slice().sort((a,b)=>Number(a.id)-Number(b.id));
@@ -301,7 +303,7 @@ function AdminPanel({session,profile,enabledMissions=MISSION_TYPES,onMissionTogg
   if(!draft||!item||busy||recording||audioUrl)return;
   setBusy(true);setMsg('');
   try{
-   await writeValidation(status);setMsg('Validatie opgeslagen ✓');if(advance)goNext();
+   await writeValidation(status);setMsg('Validatie opgeslagen ✓');if(advance)goNext(validationFilter==='pending'&&status==='VALIDATED'||validationFilter==='validated'&&status!=='VALIDATED');
   }catch(e){setMsg(e.message||'Opslaan mislukt')}finally{setBusy(false)}
  };
  const importContent=async(file)=>{
@@ -342,13 +344,13 @@ function AdminPanel({session,profile,enabledMissions=MISSION_TYPES,onMissionTogg
  const progressPct=items.length?Math.round(recordedCount/items.length*100):0;
 
  useEffect(()=>{
-  setAudioUrl(null);mediaRef.current=null;setCurrentAudio(null);
+  if(urlRef.current)URL.revokeObjectURL(urlRef.current);urlRef.current=null;setAudioUrl(null);mediaRef.current=null;setCurrentAudio(null);
   if(!existing?.storage_path)return;
   const{data}=supabase.storage.from('farangis-audio').getPublicUrl(existing.storage_path);
   if(data?.publicUrl)setCurrentAudio(data.publicUrl);
  },[audioKey,existing?.storage_path]);
 
- const goNext=()=>{if(item)setCursor(Number(item.id)+1)};
+ const goNext=(removed=false)=>{if(!item)return;if(recordIndex<ordered.length-1)setCursor(Number(ordered[recordIndex+1].id));else if(removed)setCursor(Number(item.id)+1);else setCursor(Number(item.id))};
  const goPrev=()=>{if(recordIndex>0)setCursor(Number(ordered[recordIndex-1].id))};
 
  const startRecording=async()=>{
@@ -356,15 +358,15 @@ function AdminPanel({session,profile,enabledMissions=MISSION_TYPES,onMissionTogg
    setMsg('');
    if(!item||busy||recording||audioUrl)return;
    setRecording(true);
-   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+   const stream=await navigator.mediaDevices.getUserMedia({audio:true});if(!mounted.current){stream.getTracks().forEach(t=>t.stop());return}streamRef.current=stream;
    const mr=new MediaRecorder(stream);chunksRef.current=[];
    mr.ondataavailable=e=>{if(e.data?.size)chunksRef.current.push(e.data)};
-   mr.onstop=()=>{const mime=mr.mimeType||'audio/webm';const blob=new Blob(chunksRef.current,{type:mime});setAudioUrl(URL.createObjectURL(blob));mediaRef.current={blob,mime};stream.getTracks().forEach(t=>t.stop());setRecording(false)};
+   mr.onstop=()=>{const mime=mr.mimeType||'audio/webm';const blob=new Blob(chunksRef.current,{type:mime});if(!mounted.current){stream.getTracks().forEach(t=>t.stop());return}urlRef.current=URL.createObjectURL(blob);setAudioUrl(urlRef.current);mediaRef.current={blob,mime};stream.getTracks().forEach(t=>t.stop());setRecording(false)};
    mr.start();mediaRef.current=mr;setRecording(true);
-  }catch(e){setRecording(false);setMsg('Microfoon kon niet worden geopend. Controleer de toestemming in Safari.')}
+  }catch(e){streamRef.current?.getTracks().forEach(t=>t.stop());setRecording(false);setMsg('Microfoon kon niet worden geopend. Controleer de toestemming in Safari.')}
  };
  const stopRecording=()=>{if(mediaRef.current?.state==='recording')mediaRef.current.stop()};
- const discardRecording=()=>{if(audioUrl)URL.revokeObjectURL(audioUrl);setAudioUrl(null);mediaRef.current=null};
+ const discardRecording=()=>{if(audioUrl)URL.revokeObjectURL(audioUrl);urlRef.current=null;setAudioUrl(null);mediaRef.current=null};
 
  const saveRecording=async(approve=false)=>{
   if(!mediaRef.current?.blob||!item||busy)return;
@@ -396,7 +398,7 @@ function AdminPanel({session,profile,enabledMissions=MISSION_TYPES,onMissionTogg
    setMsg(existing?'Nieuwe uitspraak opgeslagen ✓ Vorige opname is bewaard.':'Opname opgeslagen ✓');
    discardRecording();
    if(approve){try{await writeValidation('VALIDATED')}catch(e){setRecordedMap(m=>({...m,[audioKey]:{item_type:recordType,item_id:Number(item.id),storage_path:path}}));setMsg('Audio opgeslagen, maar validatie mislukt: '+(e.message||'onbekende fout'));return}}
-   setRecordedMap(m=>({...m,[audioKey]:{item_type:recordType,item_id:Number(item.id),storage_path:path}}));setMsg(approve?'Opname en validatie opgeslagen ✓':'Opname opgeslagen ✓');goNext();
+   setRecordedMap(m=>({...m,[audioKey]:{item_type:recordType,item_id:Number(item.id),storage_path:path}}));setMsg(approve?'Opname en validatie opgeslagen ✓':'Opname opgeslagen ✓');goNext(validationFilter==='audio'||(approve&&validationFilter==='pending'));
   }catch(e){setMsg(e.message||'Opslaan mislukt.')}
   finally{setBusy(false)}
  };
@@ -438,17 +440,17 @@ function AdminPanel({session,profile,enabledMissions=MISSION_TYPES,onMissionTogg
    <div className="audio-admin-head"><div><small>STEM VAN FARANGIS</small><h3>{recordType==='word'?'Woorden valideren':'Zinnen valideren'}</h3><p>{validatedCount} goedgekeurd · {pendingCount} nog niet</p></div><div className="audio-progress-badge"><b>{recordedCount}/{items.length}</b><span>{progressPct}% opgenomen</span></div></div>
    <div className="audio-progress-track"><i style={{width:`${progressPct}%`}}/></div>
    
-   <div className="validation-tools"><select aria-label="Filter lesmateriaal" value={validationFilter} disabled={recording||!!audioUrl||busy} onChange={e=>{setValidationFilter(e.target.value);setCursor(remembered(recordType,e.target.value));setSearchAudio('')}}><option value="pending">Nog niet gevalideerd ({pendingCount})</option><option value="validated">Gevalideerd ({validatedCount})</option><option value="audio" disabled={!audioReady}>Audio ontbreekt ({audioReady?items.length-recordedCount:"laden…"})</option><option value="all">Alle {recordType==='word'?'woorden':'zinnen'}</option></select><button disabled={busy||recording||!!audioUrl} onClick={exportContent}>Excel exporteren</button><label>Excel importeren<input type="file" accept=".xlsx" disabled={busy||recording||!!audioUrl} onChange={e=>{const file=e.target.files?.[0];e.target.value="";importContent(file)}}/></label></div>
+   <div className="validation-tools"><select aria-label="Filter lesmateriaal" value={validationFilter} disabled={recording||!!audioUrl||busy} onChange={e=>{setValidationFilter(e.target.value);setCursor(remembered(recordType,e.target.value));setSearchAudio('');try{localStorage.setItem(filterKey(recordType),JSON.stringify(e.target.value))}catch{}}}><option value="pending">Nog niet gevalideerd ({pendingCount})</option><option value="validated">Gevalideerd ({validatedCount})</option><option value="audio" disabled={!audioReady}>Audio ontbreekt ({audioReady?items.length-recordedCount:"laden…"})</option><option value="all">Alle {recordType==='word'?'woorden':'zinnen'}</option></select><button disabled={busy||recording||!!audioUrl} onClick={exportContent}>Excel exporteren</button><label>Excel importeren<input type="file" accept=".xlsx" disabled={busy||recording||!!audioUrl} onChange={e=>{const file=e.target.files?.[0];e.target.value="";importContent(file)}}/></label></div>
    <div className="audio-browser"><button onClick={goPrev} disabled={busy||recording||!!audioUrl||recordIndex===0}><ChevronLeft/></button><input disabled={busy||recording||!!audioUrl} value={searchAudio} onChange={e=>{setSearchAudio(e.target.value);setCursor(e.target.value?0:remembered(recordType,validationFilter))}} placeholder="Zoek nummer, Nederlands of fonetisch…"/><button onClick={goNext} disabled={busy||recording||!!audioUrl||recordIndex>=filteredItems.length-1}><ChevronRight/></button></div>
    {item?<>
     <div className="record-meta"><span>{recordType==='word'?'WOORD':'ZIN'} {item.id} · {recordIndex+1}/{ordered.length}</span><span className={existing?'done':'todo'}>{existing?'✓ Opgenomen':'Nog opnemen'}</span></div>
-    <div className="record-prompt"><small>VALIDATIE · {draft?.status||'Onbekend'}</small>{draft&&<div className="validation-fields">{(recordType==='word'?['dutch','spoken','latin','category','notes']:['dutch','spoken','latin','grammar','notes']).map(h=><label key={h}>{({dutch:'Nederlands',spoken:'Fonetisch',latin:'Latijnse schrijfwijze',script:'Dari-schrift',category:'Categorie',grammar:'Grammatica',notes:'Notities'})[h]}{h==='category'?<select aria-label="Categorie" style={{width:'100%',font:'inherit',color:'inherit',background:'transparent',border:'1px solid #d8cbb6',borderRadius:12,padding:'12px'}} disabled={busy||recording||!!audioUrl} value={draft[h]||''} onChange={e=>setDraft(d=>({...d,[h]:e.target.value}))}><option value="" disabled>Kies een categorie</option>{[...new Set([...Object.keys(CATEGORY),...allVocab.map(w=>w.category),draft.category].filter(Boolean))].sort((a,b)=>labelFor(a).localeCompare(labelFor(b),'nl')).map(c=><option key={c} value={c}>{labelFor(c)}</option>)}</select>:<input disabled={busy||recording||!!audioUrl} value={draft[h]||''} onChange={e=>setDraft(d=>({...d,[h]:e.target.value}))}/>}</label>)}<div className="validation-tools"><button disabled={busy||recording||!!audioUrl} onClick={()=>saveValidation('REJECTED')}>Afkeuren</button><button disabled={busy||recording||!!audioUrl} onClick={()=>saveValidation('VALIDATED')}>Goedkeuren & volgende</button><button disabled={busy||recording||!!audioUrl} onClick={()=>saveValidation('VALIDATED',false)}>Goedkeuren zonder doorgaan</button></div></div>}</div>
-    {currentAudio&&<div className="current-recording"><div><small>HUIDIGE OPNAME</small><b>Farangis</b></div><audio controls src={currentAudio}/>{existing&&<button className="restore-audio" onClick={restorePrevious} disabled={busy}><RotateCcw/> Vorige herstellen</button>}</div>}
+    <div className="record-prompt"><small>VALIDATIE · {draft?.status||'Onbekend'}</small>{draft&&<div className="validation-fields">{(recordType==='word'?['dutch','spoken','latin','category','notes']:['dutch','spoken','latin','grammar','notes']).map(h=><label key={h}>{({dutch:'Nederlands',spoken:'Fonetisch',latin:'Latijnse schrijfwijze',script:'Dari-schrift',category:'Categorie',grammar:'Grammatica',notes:'Notities'})[h]}{h==='category'?<select aria-label="Categorie" style={{width:'100%',font:'inherit',color:'inherit',background:'transparent',border:'1px solid #d8cbb6',borderRadius:12,padding:'12px'}} disabled={busy||recording||!!audioUrl} value={draft[h]||''} onChange={e=>setDraft(d=>({...d,[h]:e.target.value}))}><option value="" disabled>Kies een categorie</option>{[...new Set([...Object.keys(CATEGORY),...allVocab.map(w=>w.category),draft.category].filter(Boolean))].sort((a,b)=>labelFor(a).localeCompare(labelFor(b),'nl')).map(c=><option key={c} value={c}>{labelFor(c)}</option>)}</select>:<input disabled={busy||recording||!!audioUrl} value={draft[h]||''} onChange={e=>setDraft(d=>({...d,[h]:e.target.value}))}/>}</label>)}<div className="validation-tools"><button disabled={busy||recording||!!audioUrl} onClick={()=>saveValidation('REJECTED')}>Afkeuren</button><button disabled={busy||recording||!!audioUrl} onClick={()=>saveValidation('VALIDATED')}>Goedkeuren & volgende</button><button disabled={busy||recording||!!audioUrl} onClick={()=>saveValidation(draft.status,false)}>Wijzigingen opslaan</button></div></div>}</div>
+    {currentAudio&&<div className="current-recording"><div><small>HUIDIGE OPNAME</small><b>Farangis</b></div><audio controls src={currentAudio}/>{existing&&<button className="restore-audio" onClick={restorePrevious} disabled={busy||recording||!!audioUrl}><RotateCcw/> Vorige herstellen</button>}</div>}
     <div className="record-actions">
      {!recording?<button className="record-button" disabled={busy||!!audioUrl||!audioReady} onClick={startRecording}><Mic/> {existing?'Opnieuw opnemen':'Opnemen'}</button>:<button className="record-button recording" onClick={stopRecording}><Square/> Stop</button>}
      {audioUrl&&<div className="new-recording"><small>NIEUWE OPNAME — LUISTER EERST TERUG</small><audio controls src={audioUrl}/><div><button className="discard-audio" onClick={discardRecording}><Trash2/> Opnieuw</button><button className="save-audio" onClick={()=>saveRecording(false)} disabled={busy}><Check/> Audio & volgende</button><button className="save-audio" onClick={()=>saveRecording(true)} disabled={busy}><Check/> Opslaan + goedkeuren & volgende</button></div></div>}
     </div>
-   </>:<div className="audio-empty">Geen resultaten gevonden.</div>}
+   </>:<div className="audio-empty">{validationFilter==='audio'&&!audioReady?'Audio-overzicht wordt geladen…':'Geen woorden of zinnen meer in dit filter.'}</div>}
   </section></>}
  </div>
 }
