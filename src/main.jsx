@@ -13,6 +13,9 @@ import JSZip from 'jszip';
 import * as XLSX from 'xlsx';
 import { createClient } from '@supabase/supabase-js';
 import './styles.css';
+import {buildV2Curriculum,trackWord,mastery,localDay,goalPercent} from './learning-v2.js';
+import {V2Home,V2Library,V2Lesson,V2Speaking} from './V2Screens.jsx';
+import {QualityDashboard,Rewards} from './V2Quality.jsx';
 
 // PWA/offline: registreer de service worker en laat hem na iedere online start
 // de lokale afbeeldingen alvast downloaden. Dit is met name op iOS betrouwbaarder
@@ -44,8 +47,8 @@ const SUPABASE_URL=import.meta.env.VITE_SUPABASE_URL||'https://sxuoipuoegfadgqqm
 const SUPABASE_PUBLISHABLE_KEY=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||import.meta.env.VITE_SUPABASE_ANON_KEY||"sb_publishable_kRUyKgZpMpN0LYgYovWaYA_1PjQPzuh";
 if(!SUPABASE_URL||!SUPABASE_PUBLISHABLE_KEY) throw new Error('Supabase configuratie ontbreekt in Vercel.');
 const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-const profileStorageKey=id=>`afghanFluentProgress:${id}`;
-const gameStorageKey=id=>`afghanFluentGame:${id}`;
+const profileStorageKey=id=>`afghanFluentV2PreviewProgress:${id}`;
+const gameStorageKey=id=>`afghanFluentV2PreviewGame:${id}`;
 
 function readJsonStorage(k,f=null){try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch{return f}}
 const cachedContent=typeof window!=='undefined'?readJsonStorage(CONTENT_CACHE_KEY):null;
@@ -176,9 +179,9 @@ function buildCurriculum(){
  });
  return levels.slice(0,targetLevels);
 }
-const CURRICULUM=buildCurriculum();
+const CURRICULUM=buildV2Curriculum(allVocab,allSentences);
 const seeded=n=>((Number(n||1)*9301+49297)%233280)/233280;
-function dayKey(d=new Date()){return d.toISOString().slice(0,10)}
+function dayKey(d=new Date()){return localDay(d)}
 function loadProgress(userId){return readJsonStorage(userId?profileStorageKey(userId):'afghanFluentProgress',{})}
 function saveProgress(userId,p){localStorage.setItem(userId?profileStorageKey(userId):'afghanFluentProgress',JSON.stringify(p))}
 function useAppState(userId,cloudProgress,onCloudChange){
@@ -195,7 +198,7 @@ function useGameState(userId,cloudGame,onCloudChange){
  const updateGame=fn=>setGame(g=>{const n=typeof fn==='function'?fn(g):fn;saveGame(userId,n);onCloudChange?.(n);return n});
  const xp=game.xp||0,completed=new Set(game.completedLevels||[]),level=Math.min(50,Math.max(1,completed.size+1));return{game,updateGame,xp,level,levelXp:game.levelPoints?.[level]||0,daily:game.daily?.date===dayKey()?(game.daily.xp||0):0,goal:game.dailyGoal||80,kiteTickets:game.kiteTickets||0};
 }
-function rewardFor(base,{hint=false,wrong=0,revealed=false}={}){let n=base;if(hint)n*=.75;if(wrong)n*=Math.max(.35,1-Math.min(3,wrong)*.15);if(revealed)n*=.5;return Math.max(1,Math.round(n))}
+function rewardFor(base){return Math.max(0,Math.round(base))}
 function awardXP(gs,n,reason,level=null){gs.updateGame(g=>{const d=g.daily?.date===dayKey()?g.daily:{date:dayKey(),xp:0},lp={...(g.levelPoints||{})},after=(g.xp||0)+n;if(level)lp[level]=(lp[level]||0)+n;return{...g,xp:after,levelPoints:lp,daily:{date:dayKey(),xp:(d.xp||0)+n},lastActivity:{date:new Date().toISOString(),reason,amount:n}}})}
 function completeMission(gs,level,type){if(!level||!MISSION_TYPES.includes(type))return;gs.updateGame(g=>{const missions={...(g.levelMissions||{})},done=new Set(missions[level]||[]);done.add(type);missions[level]=[...done];const required=activeMissionTypes(),completed=new Set(g.completedLevels||[]);let tickets=g.kiteTickets||0;if(required.every(m=>done.has(m))&&!completed.has(level)){completed.add(level);tickets+=1}return{...g,levelMissions:missions,completedLevels:[...completed].sort((a,b)=>a-b),kiteTickets:tickets}})}
 function saveMissionResult(gs,level,type,correct,total,minCorrect=0){const accuracy=total?Math.round(correct/total*100):0,passed=total>0&&correct>=minCorrect&&accuracy>80;gs.updateGame(g=>{const levelResult={...(g.levelResults?.[level]||{}),[type]:{correct,total,accuracy,passed,finishedAt:new Date().toISOString()}},levelResults={...(g.levelResults||{}),[level]:levelResult},missions={...(g.levelMissions||{})},done=new Set(missions[level]||[]);if(passed)done.add(type);else done.delete(type);missions[level]=[...done];const wordsDone=!!g.levelWordsCompleted?.[level],allPassed=activeMissionTypes().every(m=>levelResult[m]?.passed===true),completed=new Set(g.completedLevels||[]);let tickets=g.kiteTickets||0;if(wordsDone&&allPassed&&!completed.has(level)){completed.add(level);tickets+=1}return{...g,levelResults,levelMissions:missions,completedLevels:[...completed].sort((a,b)=>a-b),kiteTickets:tickets}});return{accuracy,passed}}
@@ -205,41 +208,18 @@ function remember(gs,k,v){gs.updateGame(g=>({...g,positions:{...(g.positions||{}
 function practice(gs,k,ok){gs.updateGame(g=>{const p={...(g.practice||{})},o=p[k]||{right:0,wrong:0,priority:0,streak:0};const streak=ok?(o.streak||0)+1:0,days=ok?(streak>=4?14:streak>=3?7:streak>=2?3:1):0;p[k]={right:o.right+(ok?1:0),wrong:o.wrong+(ok?0:1),priority:Math.max(0,(o.priority||0)+(ok?-1:3)),streak,due:new Date(Date.now()+days*86400000).toISOString(),last:new Date().toISOString(),mastered:streak>=4};return{...g,practice:p}})}
 function reviewItems(game,limit=20){const now=Date.now();return Object.entries(game.game.practice||{}).filter(([,v])=>!v.due||new Date(v.due).getTime()<=now||(v.priority||0)>0).sort((a,b)=>(b[1].priority||0)-(a[1].priority||0)).slice(0,limit)}
 function masteryCount(game){return Object.values(game.game.practice||{}).filter(v=>v.mastered).length}
-async function speak(text,rate=.86,itemType=null,itemId=null){
- // Hybride uitspraak: 1) opname van Farangis, 2) Dari/Afghanistan (fa-AF), 3) Perzisch/Iran (fa-IR).
- // Bewust geen Nederlandse/default stem als fallback.
- if(itemType&&itemId){
-  try{
-   const{data}=await supabase.from('audio_recordings').select('storage_path').eq('item_type',itemType).eq('item_id',Number(itemId)).eq('approved',true).maybeSingle();
-   if(data?.storage_path){
-    const{data:urlData}=supabase.storage.from('farangis-audio').getPublicUrl(data.storage_path);
-    if(urlData?.publicUrl){
-     const audio=new Audio(urlData.publicUrl);
-     await audio.play();
-     return;
-    }
-   }
-  }catch(e){console.warn('Farangis-audio niet beschikbaar; TTS fallback wordt gebruikt.',e)}
- }
- if(!text||!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window))return;
- const synth=window.speechSynthesis;
- const getVoices=()=>synth.getVoices?.()||[];
- let voices=getVoices();
- if(!voices.length){
-  await new Promise(resolve=>{let done=false;const finish=()=>{if(done)return;done=true;resolve()};const timer=setTimeout(finish,350);synth.addEventListener?.('voiceschanged',()=>{clearTimeout(timer);finish()},{once:true})});
-  voices=getVoices();
- }
- const lang=v=>(v?.lang||'').toLowerCase();
- const voice=voices.find(v=>lang(v)==='fa-af')||voices.find(v=>lang(v).startsWith('fa-af'))||voices.find(v=>lang(v)==='fa-ir')||voices.find(v=>lang(v).startsWith('fa-ir'));
- if(!voice){console.warn('Geen fa-AF of fa-IR stem beschikbaar op dit apparaat.');return}
- synth.cancel();
- const u=new SpeechSynthesisUtterance(text);
- u.voice=voice;
- u.lang=lang(voice).startsWith('fa-af')?'fa-AF':'fa-IR';
- u.rate=rate;
- u.pitch=1;
- synth.speak(u);
+let audioIndex=null,audioIndexAt=0,audioLoad=null,playing=null;
+async function loadApprovedAudio(){
+ if(audioIndex&&Date.now()-audioIndexAt<60000)return audioIndex;
+ if(audioLoad)return audioLoad;
+ audioLoad=(async()=>{const map={};for(let offset=0;;offset+=500){const{data,error}=await supabase.from('audio_recordings').select('item_type,item_id,storage_path').eq('approved',true).order('item_type').order('item_id').range(offset,offset+499);if(error)throw error;for(const x of data||[])map[x.item_type+':'+x.item_id]=x;if(!data||data.length<500)break;}audioIndex=map;audioIndexAt=Date.now();return map})().finally(()=>{audioLoad=null});return audioLoad;
 }
+async function speak(text,rate=1,itemType=null,itemId=null){
+ if(!itemId){const matches=[...allVocab.filter(w=>w.spoken===text||w.latin===text).map(w=>['word',w.id]),...allSentences.filter(w=>w.spoken===text||w.latin===text).map(w=>['sentence',w.id])];if(matches.length===1)[itemType,itemId]=matches[0]}
+ if(!itemId||!itemType)return false;
+ try{const map=await loadApprovedAudio();const row=map[itemType+':'+Number(itemId)];if(!row?.storage_path)return false;const {data}=supabase.storage.from('farangis-audio').getPublicUrl(row.storage_path);if(playing)playing.pause();const a=new Audio(data.publicUrl);playing=a;a.playbackRate=Math.max(.65,Math.min(1.15,rate));a.preservesPitch=true;await a.play();return true}catch(e){console.warn('Goedgekeurde opname niet beschikbaar',e);return false}
+}
+
 function shuffle(a){a=[...a];for(let i=a.length-1;i;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
 
@@ -533,7 +513,7 @@ function App(){
   if(!session?.user?.id){setProfile(null);return}
   let cancelled=false;
   cloudStateLoaded.current=false;
-  loadCloudState(session).then(s=>{if(cancelled)return;setProfile(s.profile);setCloudProgress(s.progress||{});setCloudGame(s.game||{});latestCloudState.current={progress:s.progress||{},game:s.game||{}};cloudStateLoaded.current=true;
+  loadCloudState(session).then(s=>{if(cancelled)return;setProfile(s.profile);setCloudProgress({});setCloudGame({});latestCloudState.current={progress:loadProgress(session.user.id),game:loadGame(session.user.id)};cloudStateLoaded.current=true;
    // Migratie: als er nog geen volledige cloud-state bestaat, zet de lokale
    // voortgang van dit apparaat direct klaar om naar de cloud te schrijven.
    if(!s.hasFullCloudState){latestCloudState.current={progress:{...s.progress,...loadProgress(session.user.id)},game:{...s.game,...loadGame(session.user.id)}};clearTimeout(cloudSyncTimer.current);cloudSyncTimer.current=setTimeout(()=>saveFullCloudState(latestCloudState.current),250)}
@@ -545,15 +525,8 @@ function App(){
   });
   return()=>{cancelled=true};
  },[session?.user?.id]);
- const saveFullCloudState=async state=>{
-  if(!session?.user?.id||!cloudStateLoaded.current)return;
-  const payload={progress:state.progress||loadProgress(session.user.id),game:state.game||loadGame(session.user.id)};
-  try{
-   const response=await fetch('/api/game-state',{method:'PUT',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.access_token}`},body:JSON.stringify(payload)});
-   const data=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(data?.error||'Cloud-sync mislukt.');
-  }catch(error){console.error('Voortgang opslaan in cloud mislukt',error)}
- };
+ // Preview intentionally cannot overwrite production progress.
+ const saveFullCloudState=async()=>{};
  const scheduleCloudSave=()=>{if(!session?.user?.id||!cloudStateLoaded.current)return;clearTimeout(cloudSyncTimer.current);cloudSyncTimer.current=setTimeout(()=>saveFullCloudState(latestCloudState.current),500)};
  const queueProgress=p=>{if(!session?.user?.id)return;latestCloudState.current={...latestCloudState.current,progress:p};scheduleCloudSave()};
  const queueGame=g=>{if(!session?.user?.id)return;latestCloudState.current={...latestCloudState.current,game:g};scheduleCloudSave()};
@@ -586,23 +559,28 @@ function App(){
  const refreshContent=async()=>{setContentStatus(s=>({...s,state:'syncing',error:null}));try{const{changed,data}=await syncOneDriveContent();setContentStatus({state:'ready',lastSync:data.syncedAt,version:data.version,vocabularyCount:data.vocabulary.length,sentenceCount:data.sentences.length,source:'Supabase'});if(changed)setTimeout(()=>location.reload(),450)}catch(e){setContentStatus(s=>({...s,state:'error',error:e.message}))}};
  useEffect(()=>{if(session)refreshContent()},[session?.user?.id]);
  useEffect(()=>{if(!session)return;const t=dayKey();if(app.progress.lastOpen!==t){const y=new Date();y.setDate(y.getDate()-1);app.update(p=>({...p,lastOpen:t,streak:p.lastOpen===dayKey(y)?Math.max(1,(p.streak||0)+1):1}))}},[session?.user?.id]);
- const go=n=>{setTab(n);game.updateGame(g=>({...g,lastTab:n}));window.scrollTo({top:0,behavior:'smooth'})};
+ const go=n=>{setTab(n);window.scrollTo({top:0,behavior:'smooth'})};
+ const activeLesson=CURRICULUM.find(l=>!(game.game.v2Completed||[]).includes(l.number))||CURRICULUM[49];
+ const startLesson=l=>{setSelectedLesson(l||activeLesson);go('lesson-v2')};
+ const onPractice=(id,skill,ok)=>game.updateGame(g=>({...g,wordSkills:{...g.wordSkills,[id]:trackWord(g.wordSkills?.[id],skill,ok)},studyDays:{...g.studyDays,[localDay()]:(g.studyDays?.[localDay()]||0)+1},xp:(g.xp||0)+(ok?3:1)}));
+ const completeLesson=ids=>{if(tab==='review'){go('today');return}const n=selectedLesson?.number||activeLesson.number;game.updateGame(g=>{const done=new Set(g.v2Completed||[]),was=done.has(n);done.add(n);const legacy=new Set(g.completedLevels||[]);legacy.add(n);return {...g,v2Completed:[...done],completedLevels:[...legacy],levelWordsCompleted:{...g.levelWordsCompleted,[n]:true},levelWordSeen:{...g.levelWordSeen,[n]:ids},kiteTickets:(g.kiteTickets||0)+(was?0:1)}});go('path')};
  if(!authReady)return <div className="auth-loading">Afghan Fluent laden…</div>;
  if(!session)return <LoginScreen onReady={setSession}/>;
  if(!profile)return <div className="auth-loading">Profiel laden…</div>;
  const displayName=profile.display_name||'Leerling';
- return <div className="app"><DesktopRail tab={tab} go={go} streak={app.progress.streak||0} isAdmin={profile.role==='admin'}/><div className="app-stage"><TopChrome/><main>
-  {tab==='today'&&<Today app={app} game={game} go={go} displayName={displayName}/>}
-  {tab==='path'&&<LearningPath app={app} game={game} isAdmin={profile.role==='admin'} openLesson={l=>{setSelectedLesson(l);go('games')}}/>}
+ return <div className="app"><DesktopRail tab={tab} go={go} streak={app.progress.streak||0} isAdmin={profile.role==='admin'}/><div className="app-stage"><TopChrome/><div className="v2-preview-note">2.0 testversie · voortgang lokaal, productiegegevens ongewijzigd</div><main>
+  {tab==='today'&&<V2Home name={displayName} game={game} lesson={activeLesson} go={go} start={startLesson} words={vocab} fact={AFGHAN_FACTS[Math.floor(Date.now()/86400000)%AFGHAN_FACTS.length]} coach={COACH_IMAGES.welcome}/>}
+  {tab==='path'&&<LearningPath app={app} game={game} isAdmin={profile.role==='admin'} openLesson={startLesson}/>}
   {tab==='games'&&<Games app={app} game={game} go={go} isAdmin={profile.role==='admin'} selectedLesson={selectedLesson} clearSelectedLesson={()=>setSelectedLesson(null)}/>}
-  {tab==='words'&&<Words app={app} game={game} go={go} selectedLesson={selectedLesson} clearSelectedLesson={()=>setSelectedLesson(null)}/>} {tab==='review'&&<ReviewPractice game={game} go={go}/>} 
-  {tab==='sentences'&&<Sentences/>}{tab==='grammar'&&<Grammar/>}{tab==='speak'&&<SpeakPractice/>}
-  {tab==='profile'&&<Profile app={app} game={game} contentStatus={contentStatus} refreshContent={refreshContent} profile={profile} go={go} onLogout={()=>supabase.auth.signOut()}/>}
-  {tab==='admin'&&profile.role==='admin'&&<AdminPanel session={session} profile={profile} enabledMissions={enabledMissions} onMissionToggle={changeMissionAvailability} missionConfigStatus={missionConfigError}/>}
+  {(tab==='library'||tab==='words'||tab==='sentences'||tab==='grammar')&&<V2Library words={allVocab} sentences={allSentences} speak={speak} game={game}/>}
+  {(tab==='lesson-v2'||tab==='review')&&<V2Lesson key={tab+':'+(selectedLesson?.id||activeLesson.id)} lesson={tab==='review'?activeLesson:selectedLesson||activeLesson} words={vocab} game={game} speak={speak} onBack={()=>go('today')} onComplete={completeLesson} onPractice={onPractice} review={tab==='review'} coach={COACH_IMAGES.think}/>} 
+  {tab==='speak'&&<V2Speaking sentences={allSentences} speak={speak} coach={COACH_IMAGES.listen} game={game}/>}
+  {tab==='profile'&&<div className="v2-screen"><h1>{displayName}</h1><p>{Object.values(game.game.wordSkills||{}).filter(p=>mastery(p)>=2).length} woorden in minstens twee vaardigheden beheerst</p><button onClick={()=>go('games')}><Trophy/> Bestaande leerspellen & Vlieger Avontuur</button>{profile.role==='admin'&&<button onClick={()=>go('admin')}><ShieldCheck/> Kwaliteitsbeheer (test)</button>}<Rewards game={game} facts={AFGHAN_FACTS}/><button onClick={()=>supabase.auth.signOut()}>Uitloggen</button></div>}
+  {tab==='admin'&&profile.role==='admin'&&<QualityDashboard words={allVocab} sentences={allSentences} levels={CURRICULUM} loadAudio={loadApprovedAudio} speak={speak} onBack={()=>go('profile')}/>}
  </main><BottomNav tab={tab} go={go}/></div></div>
 }
 function Brand(){return <div className="brand"><div className="brand-arch">A</div><div><strong>Afghan Fluent</strong><span>Leer Afghaans op jouw manier</span></div></div>}
-function DesktopRail({tab,go,streak,isAdmin=false}){let items=[['today',Home,'Vandaag'],['path',BookOpen,'Leerpad'],['words',Layers3,'Woorden'],['sentences',MessageCircle,'Zinnen'],['grammar',BookText,'Grammatica'],['speak',Mic,'Uitspraak']];if(isAdmin)items.push(['admin',ShieldCheck,'Beheer']);return <aside className="desktop-rail"><Brand/><div className="rail-stats"><span><Flame/> {streak} dagen</span><span><Sparkles/> 1000 woorden</span></div><nav>{items.map(([id,I,l])=><button key={id} className={tab===id?'active':''} onClick={()=>go(id)}><I/><span>{l}</span></button>)}</nav><button className="profile-tile" onClick={()=>go('profile')}><div className="avatar">A</div><div><b>Jouw profiel</b><small>Afghan Fluent</small></div><ChevronRight/></button></aside>}
+function DesktopRail({tab,go,streak,isAdmin=false}){let items=[['today',Home,'Vandaag'],['path',BookOpen,'Leerpad'],['library',Layers3,'Bibliotheek'],['speak',Mic,'Spreken']];if(isAdmin)items.push(['admin',ShieldCheck,'Beheer']);return <aside className="desktop-rail"><Brand/><div className="rail-stats"><span><Flame/> {streak} dagen</span><span><Sparkles/> 1000 woorden</span></div><nav>{items.map(([id,I,l])=><button key={id} className={tab===id?'active':''} onClick={()=>go(id)}><I/><span>{l}</span></button>)}</nav><button className="profile-tile" onClick={()=>go('profile')}><div className="avatar">A</div><div><b>Jouw profiel</b><small>Afghan Fluent</small></div><ChevronRight/></button></aside>}
 function TopChrome(){return <header className="top-chrome"><div className="mobile-brand"><div className="mini-arch">A</div><span>Afghan Fluent</span></div></header>}
 function PageHead({eyebrow,title,sub,badge}){return <div className="page-head"><div><span>{eyebrow}</span><h1>{title}</h1>{sub&&<p>{sub}</p>}</div>{badge&&<div className="page-badge">{badge}</div>}</div>}
 function SectionTitle({title}){return <div className="section-title"><h2>{title}</h2></div>}
@@ -625,7 +603,7 @@ function SentenceBuilder({game,level,lesson,onSolved}){
  const moveDrag=e=>{if(!drag.current)return;e.preventDefault();setDragPos({x:e.clientX,y:e.clientY,word:drag.current.tile.word});const el=document.elementsFromPoint(e.clientX,e.clientY).find(n=>n?.dataset?.answerSlot!==undefined);setHoverSlot(el?Number(el.dataset.answerSlot):null)};
  const endDrag=e=>{if(!drag.current)return;const d=drag.current;const el=document.elementsFromPoint(e.clientX,e.clientY).find(n=>n?.dataset?.answerSlot!==undefined);const slot=el?Number(el.dataset.answerSlot):null;if(slot!==null)putInSlot(d.tile,slot,d.source,d.sourceIndex);drag.current=null;setDragging(null);setDragPos(null);setHoverSlot(null);try{e.currentTarget.releasePointerCapture?.(e.pointerId)}catch{}};
 
- const check=()=>{if(answer.some(x=>!x))return;const ok=answer.every((t,i)=>t?.origin===i);sessionStats.current.total+=1;if(ok)sessionStats.current.correct+=1;setResult(ok?'good':'bad');practice(game,`sentence:${s.id}`,ok);if(ok){const pts=rewardFor(20,help);awardXP(game,pts,'zin gebouwd',level);setCoachMessage({type:'correct',text:`Perfect! +${pts} vliegerpunten ✨`})}else{setHelp(h=>({...h,wrong:h.wrong+1}));setCoachMessage({type:'almost',text:'Bijna — probeer het nog eens. Bij een volgende poging zijn iets minder vliegerpunten te verdienen.'})}};
+ const check=()=>{if(answer.some(x=>!x))return;const ok=answer.every((t,i)=>t?.origin===i);sessionStats.current.total+=1;if(ok)sessionStats.current.correct+=1;setResult(ok?'good':'bad');practice(game,`sentence:${s.id}`,ok);if(ok){const pts=rewardFor(20,help);awardXP(game,pts,'zin gebouwd',level);setCoachMessage({type:'correct',text:`Perfect! +${pts} vliegerpunten ✨`})}else{setHelp(h=>({...h,wrong:h.wrong+1}));setCoachMessage({type:'almost',text:'Bijna — probeer het nog eens. Fouten horen bij leren.'})}};
  const next=()=>{if((idx%pool.length)>=pool.length-1){const r=saveMissionResult(game,level,'sentence',sessionStats.current.correct,sessionStats.current.total);setFinished(r);if(r.passed)onSolved?.('sentence');return}const n=(idx+1)%pool.length;setIdx(n);remember(game,'builder',n)};
  const restartSession=()=>{sessionStats.current={correct:0,total:0};setFinished(null);setIdx(0);remember(game,'builder',0)};
 
@@ -710,7 +688,7 @@ function ListeningQuiz({game,level,lesson,onSolved}){
  const play=()=>{const rate=level<=10?.68:level<=20?.76:level<=30?.84:level<=40?.92:1;speak(s.spoken||s.latin,rate,'sentence',s.id);setCoachMessage({type:'listen',text:'Luister goed naar de klank en het ritme. Daarna kun je kiezen.'})};
  const hint=()=>{setHelp(h=>({...h,hint:true}));setCoachMessage({type:'tip',text:'Luister nog een keer. Denk aan de betekenis van wat je hoort.'})};
  const reveal=()=>{setHelp(h=>({...h,revealed:true}));setCoachMessage({type:'help',text:`Het juiste antwoord is: “${s.dutch}”.`})};
- const answer=o=>{if(choice)return;const ok=o.id===s.id;stats.current.total+=1;if(ok)stats.current.correct+=1;setChoice({id:o.id,ok});practice(game,`listen:${s.id}`,ok);if(ok){const pts=rewardFor(15,help);awardXP(game,pts,'luisterquiz',level);setCoachMessage({type:'correct',text:`Goed gehoord! +${pts} vliegerpunten ✨`})}else{setHelp(h=>({...h,wrong:h.wrong+1}));setCoachMessage({type:'almost',text:'Bijna. Probeer opnieuw; na fouten daalt de beloning iets.'})}};
+ const answer=o=>{if(choice)return;const ok=o.id===s.id;stats.current.total+=1;if(ok)stats.current.correct+=1;setChoice({id:o.id,ok});practice(game,`listen:${s.id}`,ok);if(ok){const pts=rewardFor(15,help);awardXP(game,pts,'luisterquiz',level);setCoachMessage({type:'correct',text:`Goed gehoord! +${pts} vliegerpunten ✨`})}else{setHelp(h=>({...h,wrong:h.wrong+1}));setCoachMessage({type:'almost',text:'Bijna. Probeer opnieuw; fouten horen bij leren.'})}};
  const reset=()=>{setChoice(null);setCoachMessage(null)};
  const next=()=>{if(idx>=pool.length-1){const r=saveMissionResult(game,level,'listen',stats.current.correct,stats.current.total);setFinished(r);if(r.passed)onSolved?.('listen');return}const n=idx+1;setIdx(n);setChoice(null);setCoachMessage(null);remember(game,'listen',n)};
  return <section className="game-card sentence-builder-v29 unified-game-card listening-unified"><div className="builder-v29-head unified-game-head"><div className="builder-v29-title"><small>🎧 LUISTERQUIZ <span className="builder-xp-inline">max 15 VP</span></small><h2>Luister en kies het juiste antwoord</h2><p>{idx+1} van {pool.length}</p><div className="premium-question-progress"><i style={{width:`${(idx+1)/pool.length*100}%`}}/></div></div><UnifiedGameTools onHint={hint} onListen={play} onAnswer={reveal}/></div><button className="unified-listen-main" onClick={play}><Headphones/> Luister</button><div className="quiz-options unified-choice-grid">{opts.map(o=><button key={o.id} onClick={()=>answer(o)} disabled={!!choice} className={choice?(o.id===s.id?'correct':choice.id===o.id?'wrong':'muted-answer'):''}>{o.id===s.id&&choice&&<Check/>}{choice?.id===o.id&&!choice.ok&&<X/>}{o.dutch}</button>)}</div><UnifiedCoachZone message={coachMessage} onReset={reset} onPrimary={choice?(choice.ok?next:reset):play} primaryLabel={choice?(choice.ok?(idx>=pool.length-1?'Afronden':'Volgende'):'Nog eens'):'Luisteren'}/></section>
@@ -725,7 +703,7 @@ function PictureQuiz({game,level,lesson,onSolved}){
  const hint=()=>{setHelp(h=>({...h,hint:true}));setCoachMessage({type:'tip',text:`Kijk goed naar de beelden en denk aan de betekenis van “${spoken}”.`})};
  const listen=()=>{speak(spoken,.78,'word',w.id);setCoachMessage({type:'listen',text:`Luister naar “${spoken}” en kijk daarna opnieuw naar de plaatjes.`})};
  const reveal=()=>{setHelp(h=>({...h,revealed:true}));setCoachMessage({type:'help',text:`“${spoken}” betekent “${w.dutch}”.`})};
- const answer=o=>{if(choice)return;const ok=o.id===w.id;stats.current.total+=1;if(ok)stats.current.correct+=1;setChoice({id:o.id,ok});practice(game,`picture:${w.id}`,ok);if(ok){const pts=rewardFor(10,help);awardXP(game,pts,'plaatjesquiz',level);setCoachMessage({type:'correct',text:`Precies! +${pts} vliegerpunten ✨`})}else{setHelp(h=>({...h,wrong:h.wrong+1}));setCoachMessage({type:'almost',text:'Bijna. Probeer opnieuw; na fouten daalt de beloning iets.'})}};
+ const answer=o=>{if(choice)return;const ok=o.id===w.id;stats.current.total+=1;if(ok)stats.current.correct+=1;setChoice({id:o.id,ok});practice(game,`picture:${w.id}`,ok);if(ok){const pts=rewardFor(10,help);awardXP(game,pts,'plaatjesquiz',level);setCoachMessage({type:'correct',text:`Precies! +${pts} vliegerpunten ✨`})}else{setHelp(h=>({...h,wrong:h.wrong+1}));setCoachMessage({type:'almost',text:'Bijna. Probeer opnieuw; fouten horen bij leren.'})}};
  const reset=()=>{setChoice(null);setCoachMessage(null)};
  const next=()=>{if(idx>=pool.length-1){const r=saveMissionResult(game,level,'picture',stats.current.correct,stats.current.total);setFinished(r);if(r.passed)onSolved?.('picture');return}const n=idx+1;setIdx(n);setChoice(null);setCoachMessage(null);remember(game,'picture',n)};
  return <section className="game-card sentence-builder-v29 unified-game-card picture-unified"><div className="builder-v29-head unified-game-head"><div className="builder-v29-title"><small>🖼️ PLAATJESQUIZ <span className="builder-xp-inline">max 10 VP</span></small><h2>Welke afbeelding hoort erbij?</h2><p>{idx+1} van {pool.length}</p><div className="premium-question-progress"><i style={{width:`${(idx+1)/pool.length*100}%`}}/></div></div><UnifiedGameTools onHint={hint} onListen={listen} onAnswer={reveal}/></div><div className="picture-word unified-picture-word">{spoken}</div><button className="premium-listen-word" onClick={listen}><Volume2/> Luister naar het woord</button><div className="picture-options unified-picture-grid">{opts.map(o=>{const correct=choice&&o.id===w.id,wrong=choice&&!choice.ok&&choice.id===o.id;return <button key={o.id} onClick={()=>answer(o)} disabled={!!choice} className={`${correct?'correct':''} ${wrong?'wrong':''} ${choice&&!correct&&!wrong?'muted-answer':''}`}><div className="picture-state">{correct?<Check/>:wrong?<X/>:null}</div><WordIllustration word={o}/>{choice&&<span>{o.dutch}</span>}</button>})}</div><UnifiedCoachZone message={coachMessage} onReset={reset} onPrimary={choice?(choice.ok?next:reset):listen} primaryLabel={choice?(choice.ok?(idx>=pool.length-1?'Afronden':'Volgende'):'Nog eens'):'Luisteren'}/></section>
@@ -975,7 +953,7 @@ function Games({app,game,go,isAdmin=false,selectedLesson,clearSelectedLesson}){
  const enabled=activeMissionTypes(),totalParts=1+enabled.length,results=game.game.levelResults?.[level]||{},missions=new Set(enabled.filter(m=>results[m]?.passed===true)),adminOpen=isAdmin&&!!game.game.adminAllLevels,locked=!adminOpen&&level>game.level,wordsDone=levelWordsDone(game,level),seenCount=game.game.levelWordSeen?.[level]?.length||0,parts=(wordsDone?1:0)+missions.size,allPassed=wordsDone&&enabled.every(m=>results[m]?.passed===true);
  const choose=t=>{if(locked)return;if(t==='words'){go('words');return}if(!enabled.includes(t)&&MISSION_TYPES.includes(t))return;if(!adminOpen&&!wordsDone&&enabled.includes(t))return;if(t==='kite'&&!adminOpen){if(!allPassed||(game.game.kiteTickets||0)<=0)return;game.updateGame(g=>({...g,kiteTickets:Math.max(0,(g.kiteTickets||0)-1)}))}setType(t);game.updateGame(g=>({...g,lastGame:t}))};
  const reset=()=>setType(null);
- if(type){const done=()=>reset();return <div className={`screen focus-screen games-focus ${type==='kite'?'kite-game-active':'premium-game-focus'}`}><button className="focus-exit" onClick={reset}><ChevronLeft/> Level {level}{type!=='kite'&&<span className="premium-game-name"> · {MISSION_LABELS[type]}</span>}</button>{type!=='kite'&&<PageHead eyebrow={`LEVEL ${level} · ${lesson.difficulty}`} title={type==='sentence'?'Bouw de zin':type==='listen'?'Luisteren':type==='picture'?'Plaatjes':'Snelle ronde'} sub={`${lesson.title} · hulp en fouten verlagen je vliegerpunten.`}/>}<ChallengeErrorBoundary key={`${type}-${level}`} onReset={reset}>{type==='sentence'?<SentenceBuilder game={game} level={level} lesson={lesson} onSolved={done}/>:type==='listen'?<ListeningQuiz game={game} level={level} lesson={lesson} onSolved={done}/>:type==='picture'?<PictureQuiz game={game} level={level} lesson={lesson} onSolved={done}/>:type==='speed'?<SpeedRound game={game} level={level} lesson={lesson} onSolved={done}/>:<KiteGameErrorBoundary onReset={reset}><KiteAdventure onExit={reset} onComplete={reset}/></KiteGameErrorBoundary>}</ChallengeErrorBoundary></div>}
+ if(type){const done=()=>reset();return <div className={`screen focus-screen games-focus ${type==='kite'?'kite-game-active':'premium-game-focus'}`}><button className="focus-exit" onClick={reset}><ChevronLeft/> Level {level}{type!=='kite'&&<span className="premium-game-name"> · {MISSION_LABELS[type]}</span>}</button>{type!=='kite'&&<PageHead eyebrow={`LEVEL ${level} · ${lesson.difficulty}`} title={type==='sentence'?'Bouw de zin':type==='listen'?'Luisteren':type==='picture'?'Plaatjes':'Snelle ronde'} sub={`${lesson.title} · fouten horen bij leren.`}/>}<ChallengeErrorBoundary key={`${type}-${level}`} onReset={reset}>{type==='sentence'?<SentenceBuilder game={game} level={level} lesson={lesson} onSolved={done}/>:type==='listen'?<ListeningQuiz game={game} level={level} lesson={lesson} onSolved={done}/>:type==='picture'?<PictureQuiz game={game} level={level} lesson={lesson} onSolved={done}/>:type==='speed'?<SpeedRound game={game} level={level} lesson={lesson} onSolved={done}/>:<KiteGameErrorBoundary onReset={reset}><KiteAdventure onExit={reset} onComplete={reset}/></KiteGameErrorBoundary>}</ChallengeErrorBoundary></div>}
  const tile=(m,Icon,title,accent,reward)=>{if(!enabled.includes(m))return null;const r=results[m],done=missions.has(m),blocked=!adminOpen&&!wordsDone;const chip={picture:{bg:'#DCEBDC',ink:'#225A40'},listen:{bg:'#F4D9D6',ink:'#A64941'},sentence:{bg:'#F1E2CD',ink:'#A86B20'},speed:{bg:'#F4DFA6',ink:'#A76812'}}[m];return <button key={m} className={`game-tile-v45 game-tile-v46 ${accent} ${done?'mission-done':''}`} disabled={blocked} onClick={()=>choose(m)}><span className="game-icon-chip game-icon-chip-v56" data-mission={m} style={{'--chip-bg':chip.bg,'--chip-ink':chip.ink}}>{blocked?<Lock/>:<Icon/>}</span><div className="game-tile-copy"><b>{title}</b><em>{blocked?'Eerst woorden leren':r?.total?`${r.accuracy}% goed`:reward}</em></div>{done&&<Check className="game-done-check"/>}</button>};
  return <div className="screen games-home-safe level-hub level-hub-v45 level-hub-v46 level-hub-v52 level-hub-v54 level-hub-v55">
   <button className="focus-exit" onClick={()=>{if(selectedLesson){clearSelectedLesson?.();go('path')}else go('today')}}><X/> Sluiten</button>
@@ -1062,6 +1040,6 @@ function SpeakPractice(){
 }
 function StatCard({icon,value,label}){return <div className="stat-card"><span>{icon}</span><b>{value}</b><small>{label}</small></div>}
 function Profile({app,game,contentStatus,refreshContent,profile,go,onLogout}){return <div className="screen"><PageHead eyebrow="JOUW VOORTGANG" title="Profiel"/><div className="profile-hero"><div className="big-avatar">{(profile?.display_name||"A")[0]}</div><div><h2>{profile?.display_name||"Leerling"}</h2><p>{profile?.role==="admin"?"Administrator":"Afghan Fluent learner"}</p><span><Flame/> {app.progress.streak||1} dagen streak</span></div></div><GameSummary game={game}/><div className="profile-stats"><StatCard icon={<Layers3/>} value={app.knownIds.size} label="Woorden beheerst"/><StatCard icon={<img className="vp-kite-icon stat-kite" src="/images/game/kite.png" alt=""/>} value={game.xp} label="VP"/><StatCard icon={<MessageCircle/>} value={contentStatus?.sentenceCount||sentences.length} label="Zinnen"/><StatCard icon={<Star/>} value={masteryCount(game)} label="Langdurig beheerst"/></div><SectionTitle title="Leerinstellingen"/>{profile?.role==="admin"&&<div className="settings-card admin-entry" onClick={()=>go("admin")}><div><div className="setting-icon"><ShieldCheck/></div><div><b>Gebruikersbeheer</b><span>Accounts aanmaken en voortgang beheren.</span></div></div><ChevronRight/></div>}{profile?.role==="admin"&&<div className="settings-card admin-level-toggle"><div><div className="setting-icon"><Lock/></div><div><b>Alle levels testen</b><span>Alleen voor admin. Zet tijdelijk level 1 t/m 50 open.</span></div></div><div className="segmented admin-toggle"><button className={!game.game.adminAllLevels?'active':''} onClick={()=>game.updateGame(g=>({...g,adminAllLevels:false}))}>Uit</button><button className={game.game.adminAllLevels?'active':''} onClick={()=>game.updateGame(g=>({...g,adminAllLevels:true}))}>Aan</button></div></div>}<div className="settings-card"><div><div className="setting-icon"><RefreshCw/></div><div><b>OneDrive Excel</b><span>{contentStatus?.vocabularyCount||vocab.length} woorden · {contentStatus?.sentenceCount||sentences.length} zinnen</span></div></div><button className="sync-now" onClick={refreshContent}>Nu synchroniseren</button></div><div className="sync-note"><ShieldCheck/> OneDrive blijft de masterbron voor je woorden en zinnen.</div><button className="logout-button" onClick={onLogout}>Uitloggen</button></div>}
-function BottomNav({tab,go}){const x=[['today',Home,'Vandaag'],['path',BookOpen,'Leerpad'],['words',Layers3,'Woorden'],['sentences',MessageCircle,'Zinnen'],['profile',UserRound,'Profiel']];return <nav className="bottom-nav">{x.map(([id,I,l])=><button key={id} className={tab===id?'active':''} onClick={()=>go(id)}><I/><span>{l}</span></button>)}</nav>}
+function BottomNav({tab,go}){const x=[['today',Home,'Vandaag'],['path',BookOpen,'Leerpad'],['library',Layers3,'Bibliotheek'],['speak',Mic,'Spreken'],['profile',UserRound,'Profiel']];return <nav className="bottom-nav">{x.map(([id,I,l])=><button key={id} className={tab===id?'active':''} onClick={()=>go(id)}><I/><span>{l}</span></button>)}</nav>}
 class AppCrashBoundary extends React.Component{constructor(props){super(props);this.state={error:null}}static getDerivedStateFromError(error){return{error}}componentDidCatch(error,info){console.error('APP_RENDER_ERROR',error,info)}render(){if(this.state.error)return <div className="app-crash-screen"><div><small>AFGHAN FLUENT</small><h1>De app kon niet starten</h1><p>{String(this.state.error?.message||this.state.error)}</p><button onClick={()=>location.reload()}>Opnieuw laden</button></div></div>;return this.props.children}}
 createRoot(document.getElementById('root')).render(<AppCrashBoundary><App/></AppCrashBoundary>);
