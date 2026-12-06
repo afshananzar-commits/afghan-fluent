@@ -10,6 +10,7 @@ import {
 import vocabularyRaw from './vocabulary.json';
 import sentencesRaw from './sentences.json';
 import JSZip from 'jszip';
+import * as XLSX from 'xlsx';
 import { createClient } from '@supabase/supabase-js';
 import './styles.css';
 
@@ -54,12 +55,18 @@ const vocab=vocabSource.map(r=>Object.fromEntries(vocabHeaders.map((h,i)=>[h,r[i
 const sentences=sentenceSource.map(r=>Object.fromEntries(sentenceHeaders.map((h,i)=>[h,r[i]??''])));
 
 async function syncOneDriveContent(){
- const response=await fetch(`/api/content?ts=${Date.now()}`,{cache:'no-store'}); const data=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(data?.error||'OneDrive kon niet worden gelezen.');
- if(!Array.isArray(data.vocabulary)||!Array.isArray(data.sentences))throw new Error('Onverwacht gegevensformaat.');
- const previous=readJsonStorage(CONTENT_CACHE_KEY),changed=previous?.version!==data.version;
- localStorage.setItem(CONTENT_CACHE_KEY,JSON.stringify({version:data.version,vocabulary:data.vocabulary,sentences:data.sentences,syncedAt:data.syncedAt}));
- localStorage.setItem(CONTENT_STATUS_KEY,JSON.stringify({state:'ready',lastSync:data.syncedAt,version:data.version,vocabularyCount:data.vocabulary.length,sentenceCount:data.sentences.length,source:'OneDrive Excel'}));
+ const rows=[];
+ for(let offset=0;;offset+=500){
+  const {data,error}=await supabase.from('learning_content').select('item_type,item_id,payload,updated_at').order('item_type').order('item_id').range(offset,offset+499);
+  if(error)throw error; rows.push(...data); if(data.length<500)break;
+ }
+ const vocabulary=rows.filter(r=>r.item_type==='word').map(r=>r.payload),sentences=rows.filter(r=>r.item_type==='sentence').map(r=>r.payload);
+ if(vocabulary.length!==1000||sentences.length!==400)throw new Error('Onvolledige database; lokale reservekopie blijft actief.');
+ const version=JSON.stringify(rows.map(r=>[r.item_type,r.item_id,r.updated_at]));
+ const data={version,vocabulary,sentences,syncedAt:new Date().toISOString()};
+ const changed=readJsonStorage(CONTENT_CACHE_KEY)?.version!==version;
+ localStorage.setItem(CONTENT_CACHE_KEY,JSON.stringify(data));
+ localStorage.setItem(CONTENT_STATUS_KEY,JSON.stringify({state:'ready',lastSync:data.syncedAt,version,vocabularyCount:vocabulary.length,sentenceCount:sentences.length,source:'Supabase'}));
  return {changed,data};
 }
 const COACH_IMAGES={welcome:'/images/coach/farangis-welcome.png',tip:'/images/coach/farangis-tip.png',fact:'/images/coach/farangis-fact.png',think:'/images/coach/farangis-think.png',listen:'/images/coach/farangis-listen.png',correct:'/images/coach/farangis-correct.png',good:'/images/coach/farangis-correct.png',almost:'/images/coach/farangis-almost.png',help:'/images/coach/farangis-help.png',explain:'/images/coach/farangis-explain.png',celebrate:'/images/coach/farangis-celebrate.png'};
@@ -270,10 +277,33 @@ function AdminPanel({session,profile,enabledMissions=MISSION_TYPES,onMissionTogg
  const createUser=async e=>{e.preventDefault();setBusy(true);setMsg('');const r=await fetch('/api/admin-users',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({displayName:name,password})});const j=await r.json();setBusy(false);setMsg(r.ok?'Gebruiker aangemaakt.':j.error||'Aanmaken mislukt.');if(r.ok){setName('');setPassword('');refresh()}};
  const resetUser=async id=>{if(!confirm('Alle leerprogressie van deze gebruiker resetten?'))return;const r=await fetch('/api/admin-reset',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({userId:id})});setMsg(r.ok?'Voortgang gereset.':'Resetten mislukt.')};
 
+ const [validationFilter,setValidationFilter]=useState('all');
  const items=recordType==='word'?vocab:sentences;
- const filteredItems=searchAudio.trim()?items.filter(x=>`${x.id} ${x.dutch} ${x.spoken||x.latin}`.toLowerCase().includes(searchAudio.trim().toLowerCase())):items;
+ const filteredItems=items.filter(x=>(validationFilter==='all'||(validationFilter==='pending'&&x.status!=='VALIDATED')||(validationFilter==='audio'&&!recordedMap[recordType+':'+Number(x.id)]))&&`${x.id} ${x.dutch} ${x.spoken||x.latin}`.toLowerCase().includes(searchAudio.trim().toLowerCase()));
  const item=filteredItems.length?filteredItems[Math.min(recordIndex,filteredItems.length-1)]:null;
- const spoken=item?.spoken||item?.latin;
+ const [draft,setDraft]=useState(null);
+ const headers=recordType==='word'?vocabHeaders:sentenceHeaders;
+ useEffect(()=>{setDraft(item?{...item}:null)},[recordType,item?.id]);
+ const saveValidation=async(status)=>{
+  if(!draft||!item||busy||recording||audioUrl)return;
+  setBusy(true);setMsg('');
+  try{
+   const next={...draft,status};const payload=headers.map(h=>next[h]??'');
+   const {data,error}=await supabase.from('learning_content').update({payload}).eq('item_type',recordType).eq('item_id',Number(item.id)).select('item_id').single();
+   if(error||!data)throw error||new Error('Geen schrijfrechten');
+   Object.assign(item,next);setDraft(next);setMsg('Validatie opgeslagen ✓');
+  }catch(e){setMsg(e.message||'Opslaan mislukt')}finally{setBusy(false)}
+ };
+ const exportContent=async()=>{
+  setBusy(true);try{
+   const {data}=await syncOneDriveContent();
+   const wb=XLSX.utils.book_new();
+   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([vocabHeaders,...data.vocabulary]),'Woorden');
+   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([sentenceHeaders,...data.sentences]),'Zinnen');
+   XLSX.writeFile(wb,'Afghan-Fluent-actueel.xlsx');setMsg('Excel geëxporteerd');
+  }catch(e){setMsg(e.message)}finally{setBusy(false)}
+ };
+ const spoken=draft?.spoken||draft?.latin||item?.spoken||item?.latin;
  const audioKey=item?`${recordType}:${Number(item.id)}`:'';
  const existing=recordedMap[audioKey];
  const recordedCount=Object.keys(recordedMap).filter(k=>k.startsWith(`${recordType}:`)).length;
@@ -293,6 +323,7 @@ function AdminPanel({session,profile,enabledMissions=MISSION_TYPES,onMissionTogg
  const startRecording=async()=>{
   try{
    setMsg('');
+   if(draft&&headers.some(h=>draft[h]!==item[h])){setMsg('Sla eerst de vertaling op.');return;}
    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
    const mr=new MediaRecorder(stream);chunksRef.current=[];
    mr.ondataavailable=e=>{if(e.data?.size)chunksRef.current.push(e.data)};
@@ -367,13 +398,14 @@ function AdminPanel({session,profile,enabledMissions=MISSION_TYPES,onMissionTogg
   </section>
 
   <section className="admin-card audio-admin">
-   <div className="audio-admin-head"><div><small>STEM VAN FARANGIS</small><h3>Audio opnemen</h3><p>Neem op, luister terug en vervang later zonder oude opnames kwijt te raken.</p></div><div className="audio-progress-badge"><b>{recordedCount}/{items.length}</b><span>{progressPct}% opgenomen</span></div></div>
+   <div className="audio-admin-head"><div><small>STEM VAN FARANGIS</small><h3>Valideren & audio opnemen</h3><p>Neem op, luister terug en vervang later zonder oude opnames kwijt te raken.</p></div><div className="audio-progress-badge"><b>{recordedCount}/{items.length}</b><span>{progressPct}% opgenomen</span></div></div>
    <div className="audio-progress-track"><i style={{width:`${progressPct}%`}}/></div>
    <div className="audio-type-switch"><button className={recordType==='word'?'active':''} onClick={()=>changeType('word')}>Woorden</button><button className={recordType==='sentence'?'active':''} onClick={()=>changeType('sentence')}>Zinnen</button></div>
+   <div className="validation-tools"><select aria-label="Filter lesmateriaal" value={validationFilter} disabled={recording||!!audioUrl||busy} onChange={e=>{setValidationFilter(e.target.value);setRecordIndex(0)}}><option value="all">Alle items</option><option value="pending">Nog valideren</option><option value="audio">Audio ontbreekt</option></select><button disabled={busy||recording||!!audioUrl} onClick={exportContent}>Excel exporteren</button></div>
    <div className="audio-browser"><button onClick={goPrev} disabled={recordIndex===0}><ChevronLeft/></button><input value={searchAudio} onChange={e=>{setSearchAudio(e.target.value);setRecordIndex(0)}} placeholder="Zoek nummer, Nederlands of fonetisch…"/><button onClick={goNext} disabled={recordIndex>=filteredItems.length-1}><ChevronRight/></button></div>
    {item?<>
     <div className="record-meta"><span>{recordType==='word'?'WOORD':'ZIN'} {item.id}</span><span className={existing?'done':'todo'}>{existing?'✓ Opgenomen':'Nog opnemen'}</span></div>
-    <div className="record-prompt"><small>NEDERLANDS</small><b>{item.dutch}</b><small>FONETISCH</small><strong>{spoken||'—'}</strong></div>
+    <div className="record-prompt"><small>VALIDATIE · {draft?.status||'Onbekend'}</small>{draft&&<div className="validation-fields">{(recordType==='word'?['dutch','spoken','latin','script','category','notes']:['dutch','spoken','latin','grammar','notes']).map(h=><label key={h}>{({dutch:'Nederlands',spoken:'Fonetisch',latin:'Latijnse schrijfwijze',script:'Dari-schrift',category:'Categorie',grammar:'Grammatica',notes:'Notities'})[h]}<input disabled={busy||recording||!!audioUrl} value={draft[h]||''} onChange={e=>setDraft(d=>({...d,[h]:e.target.value}))}/></label>)}<div className="validation-tools"><button disabled={busy||recording||!!audioUrl} onClick={()=>saveValidation('REJECTED')}>Afkeuren</button><button disabled={busy||recording||!!audioUrl} onClick={()=>saveValidation('VALIDATED')}>Goedkeuren</button></div></div>}</div>
     {currentAudio&&<div className="current-recording"><div><small>HUIDIGE OPNAME</small><b>Farangis</b></div><audio controls src={currentAudio}/>{existing&&<button className="restore-audio" onClick={restorePrevious} disabled={busy}><RotateCcw/> Vorige herstellen</button>}</div>}
     <div className="record-actions">
      {!recording?<button className="record-button" onClick={startRecording}><Mic/> {existing?'Opnieuw opnemen':'Opnemen'}</button>:<button className="record-button recording" onClick={stopRecording}><Square/> Stop</button>}
@@ -408,7 +440,7 @@ function Today({app,game,go,displayName='Leerling'}){
 function App(){
  const[session,setSession]=useState(null),[authReady,setAuthReady]=useState(false),[profile,setProfile]=useState(null),[cloudProgress,setCloudProgress]=useState({}),[cloudGame,setCloudGame]=useState({});
  const[tab,setTab]=useState('today'),[selectedLesson,setSelectedLesson]=useState(null),[enabledMissions,setEnabledMissions]=useState(()=>readMissionConfig()),[missionConfigError,setMissionConfigError]=useState('');
- const[contentStatus,setContentStatus]=useState(()=>readJsonStorage(CONTENT_STATUS_KEY,{state:cachedContent?'cached':'bundled',lastSync:cachedContent?.syncedAt||null,vocabularyCount:vocab.length,sentenceCount:sentences.length,source:cachedContent?'OneDrive cache':'Ingebouwde reservekopie'}));
+ const[contentStatus,setContentStatus]=useState(()=>readJsonStorage(CONTENT_STATUS_KEY,{state:cachedContent?'cached':'bundled',lastSync:cachedContent?.syncedAt||null,vocabularyCount:vocab.length,sentenceCount:sentences.length,source:cachedContent?'Supabase cache':'Ingebouwde reservekopie'}));
  const cloudSyncTimer=useRef(null),latestCloudState=useRef({progress:null,game:null}),cloudStateLoaded=useRef(false),missionSaveInFlight=useRef(false);
  useEffect(()=>{supabase.auth.getSession().then(({data})=>{setSession(data.session);setAuthReady(true)});const{data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>{setSession(s);setAuthReady(true)});return()=>subscription.unsubscribe()},[]);
  useEffect(()=>{
@@ -512,7 +544,7 @@ function App(){
    missionSaveInFlight.current=false;
   }
  };
- const refreshContent=async()=>{setContentStatus(s=>({...s,state:'syncing',error:null}));try{const{changed,data}=await syncOneDriveContent();setContentStatus({state:'ready',lastSync:data.syncedAt,version:data.version,vocabularyCount:data.vocabulary.length,sentenceCount:data.sentences.length,source:'OneDrive Excel'});if(changed)setTimeout(()=>location.reload(),450)}catch(e){setContentStatus(s=>({...s,state:'error',error:e.message}))}};
+ const refreshContent=async()=>{setContentStatus(s=>({...s,state:'syncing',error:null}));try{const{changed,data}=await syncOneDriveContent();setContentStatus({state:'ready',lastSync:data.syncedAt,version:data.version,vocabularyCount:data.vocabulary.length,sentenceCount:data.sentences.length,source:'Supabase'});if(changed)setTimeout(()=>location.reload(),450)}catch(e){setContentStatus(s=>({...s,state:'error',error:e.message}))}};
  useEffect(()=>{if(session)refreshContent()},[session?.user?.id]);
  useEffect(()=>{if(!session)return;const t=dayKey();if(app.progress.lastOpen!==t){const y=new Date();y.setDate(y.getDate()-1);app.update(p=>({...p,lastOpen:t,streak:p.lastOpen===dayKey(y)?Math.max(1,(p.streak||0)+1):1}))}},[session?.user?.id]);
  const go=n=>{setTab(n);game.updateGame(g=>({...g,lastTab:n}));window.scrollTo({top:0,behavior:'smooth'})};
