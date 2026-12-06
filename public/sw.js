@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'afghan-fluent-offline-v2';
+const CACHE_VERSION = 'afghan-fluent-offline-v3';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
@@ -79,7 +79,7 @@ self.addEventListener('fetch', event => {
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       try {
-        const fresh = await fetch(request);
+        const fresh = await fetch(request, {cache:'no-store'});
         if (fresh.ok) {
           const cache = await caches.open(STATIC_CACHE);
           await cache.put('/', fresh.clone());
