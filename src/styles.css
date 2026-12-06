@@ -4952,3 +4952,11 @@
 .premium-game-focus .unified-choice-grid{gap:8px!important;margin:0!important}
 .premium-game-focus .unified-choice-grid button{min-height:46px!important;height:auto!important}
 .premium-game-focus .builder-v29-slots,.premium-game-focus .builder-v29-bank{margin:0!important}
+
+/* Restore Farangis as a prominent personal coach */
+.premium-game-focus .sentence-builder-v29 .builder-v29-coach-zone{grid-template-columns:minmax(0,46%) minmax(0,1fr)!important;gap:10px!important;align-items:end!important;padding-top:8px!important}
+.premium-game-focus .sentence-builder-v29 .builder-v29-coach{width:100%!important;height:clamp(150px,46vw,245px)!important;min-height:0!important;border-radius:0!important;background:transparent!important;overflow:visible!important}
+.premium-game-focus .sentence-builder-v29 .builder-v29-coach img{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center bottom!important;border-radius:0!important}
+.premium-game-focus .sentence-builder-v29 .builder-v29-coach-note{align-self:center!important;padding:8px!important}
+.premium-game-focus .sentence-builder-v29 .builder-v29-actions{grid-column:1/-1!important}
+.premium-game-focus .builder-v29-tools button{color:#52765b!important}
