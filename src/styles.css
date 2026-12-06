@@ -4900,3 +4900,6 @@
   .home-v16 .fod-copy b{font-size:14px!important;line-height:1.12!important}
   .home-v16 .fod-copy span{font-size:9px!important;line-height:1.3!important}
 }
+
+/* Content validation */
+.validation-fields{display:grid;gap:12px;width:100%;text-align:left}.validation-fields label{display:grid;gap:5px;font-size:13px;font-weight:600;color:#42654f}.validation-fields input,.validation-tools select{box-sizing:border-box;width:100%;min-width:0;padding:12px;border:1px solid #d8cbb7;border-radius:12px;background:#faf6ed;color:#254536;font:inherit}.validation-tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.validation-tools>*{flex:1 1 130px}.validation-tools button{border:1px solid #b7c8b7;border-radius:12px;padding:12px;background:#e1ebdf;color:#254536;font-weight:600}.validation-tools button:disabled{opacity:.5}
