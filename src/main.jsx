@@ -40,8 +40,8 @@ const vocabHeaders=['id','dutch','english','category','spoken','latin','script',
 const sentenceHeaders=['id','dutch','spoken','latin','status','grammar','notes','source'];
 const CONTENT_CACHE_KEY='afghanFluentOneDriveContentV1', CONTENT_STATUS_KEY='afghanFluentOneDriveStatusV1';
 const GAME_KEY='afghanFluentGameV2';
-const SUPABASE_URL=import.meta.env.VITE_SUPABASE_URL;
-const SUPABASE_PUBLISHABLE_KEY=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||import.meta.env.VITE_SUPABASE_ANON_KEY;
+const SUPABASE_URL=import.meta.env.VITE_SUPABASE_URL||'https://sxuoipuoegfadgqqmpag.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||import.meta.env.VITE_SUPABASE_ANON_KEY||"sb_publishable_kRUyKgZpMpN0LYgYovWaYA_1PjQPzuh";
 if(!SUPABASE_URL||!SUPABASE_PUBLISHABLE_KEY) throw new Error('Supabase configuratie ontbreekt in Vercel.');
 const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const profileStorageKey=id=>`afghanFluentProgress:${id}`;
