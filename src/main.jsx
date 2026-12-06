@@ -51,9 +51,11 @@ function readJsonStorage(k,f=null){try{return JSON.parse(localStorage.getItem(k)
 const cachedContent=typeof window!=='undefined'?readJsonStorage(CONTENT_CACHE_KEY):null;
 const vocabSource=cachedContent?.vocabulary?.length?cachedContent.vocabulary:vocabularyRaw;
 const sentenceSource=cachedContent?.sentences?.length?cachedContent.sentences:sentencesRaw;
-const vocab=vocabSource.map(r=>Object.fromEntries(vocabHeaders.map((h,i)=>[h,r[i]??''])));
-const sentences=sentenceSource.map(r=>Object.fromEntries(sentenceHeaders.map((h,i)=>[h,r[i]??''])));
+const allVocab=vocabSource.map(r=>Object.fromEntries(vocabHeaders.map((h,i)=>[h,r[i]??''])));
+const allSentences=sentenceSource.map(r=>Object.fromEntries(sentenceHeaders.map((h,i)=>[h,r[i]??''])));
 
+const vocab=allVocab.filter(x=>x.status!=='REJECTED');
+const sentences=allSentences.filter(x=>x.status!=='REJECTED');
 async function syncOneDriveContent(){
  const rows=[];
  for(let offset=0;;offset+=500){
@@ -122,14 +124,14 @@ const LEVEL_TITLES=['Eerste woorden','Hallo & kennismaken','Tellen & kiezen','Mi
 function buildCurriculum(){
  const rank=Object.fromEntries(CURRICULUM_ORDER.map((c,i)=>[c,i]));
  const grouped={};
- vocab.forEach(w=>{const c=w.category||'other';(grouped[c]??=[]).push(w)});
+ allVocab.forEach(w=>{const c=w.category||'other';(grouped[c]??=[]).push(w)});
  Object.values(grouped).forEach(list=>list.sort((a,b)=>Number(a.id)-Number(b.id)));
  const categories=Object.keys(grouped).sort((a,b)=>(rank[a]??999)-(rank[b]??999));
 
  // Verdeel de 50 levels over de echte categorieën. Een level bevat NOOIT
  // woorden uit twee verschillende categorieën.
  const targetLevels=50;
- const total=Math.max(1,vocab.length);
+ const total=Math.max(1,allVocab.length);
  const allocation=Object.fromEntries(categories.map(c=>[c,1]));
  let remaining=Math.max(0,targetLevels-categories.length);
  const exact=categories.map(c=>({c,share:grouped[c].length/total*targetLevels}));
@@ -154,7 +156,7 @@ function buildCurriculum(){
   const count=Math.min(allocation[category],words.length);
   for(let part=0;part<count;part++){
    const from=Math.floor(part*words.length/count),to=Math.floor((part+1)*words.length/count);
-   const levelWords=words.slice(from,to);
+   const levelWords=words.slice(from,to).filter(w=>w.status!=='REJECTED');
    const related=sentences.filter(s=>sentenceMatchesWords(s,levelWords));
    const maxWords=levels.length<10?4:levels.length<25?6:levels.length<40?9:99;
    let levelSentences=related.filter(x=>{const n=(x.spoken||x.latin||'').trim().split(/\s+/).filter(Boolean).length;return n>=3&&n<=maxWords});
@@ -278,7 +280,7 @@ function AdminPanel({session,profile,enabledMissions=MISSION_TYPES,onMissionTogg
  const resetUser=async id=>{if(!confirm('Alle leerprogressie van deze gebruiker resetten?'))return;const r=await fetch('/api/admin-reset',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({userId:id})});setMsg(r.ok?'Voortgang gereset.':'Resetten mislukt.')};
 
  const [validationFilter,setValidationFilter]=useState('all');
- const items=recordType==='word'?vocab:sentences;
+ const items=recordType==='word'?allVocab:allSentences;
  const filteredItems=items.filter(x=>(validationFilter==='all'||(validationFilter==='pending'&&x.status!=='VALIDATED')||(validationFilter==='audio'&&!recordedMap[recordType+':'+Number(x.id)]))&&`${x.id} ${x.dutch} ${x.spoken||x.latin}`.toLowerCase().includes(searchAudio.trim().toLowerCase()));
  const item=filteredItems.length?filteredItems[Math.min(recordIndex,filteredItems.length-1)]:null;
  const [draft,setDraft]=useState(null);
@@ -291,8 +293,30 @@ function AdminPanel({session,profile,enabledMissions=MISSION_TYPES,onMissionTogg
    const next={...draft,status};const payload=headers.map(h=>next[h]??'');
    const {data,error}=await supabase.from('learning_content').update({payload}).eq('item_type',recordType).eq('item_id',Number(item.id)).select('item_id').single();
    if(error||!data)throw error||new Error('Geen schrijfrechten');
-   Object.assign(item,next);setDraft(next);setMsg('Validatie opgeslagen ✓');
+   Object.assign(item,next);setDraft(next);setMsg('Validatie opgeslagen ✓');await syncOneDriveContent();
   }catch(e){setMsg(e.message||'Opslaan mislukt')}finally{setBusy(false)}
+ };
+ const importContent=async(file)=>{
+ if(!file||busy||recording||audioUrl)return;
+ setBusy(true);setMsg('');
+ try{
+ const wb=XLSX.read(await file.arrayBuffer());
+ const rows=[];
+ for(const [name,type,cols,source] of [['Woorden','word',vocabHeaders,allVocab],['Zinnen','sentence',sentenceHeaders,allSentences]]){
+ if(!wb.Sheets[name])throw new Error('Werkblad ontbreekt: '+name);
+ const [head,...body]=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:'',blankrows:false});
+ if(JSON.stringify(head)!==JSON.stringify(cols))throw new Error('Gebruik het geëxporteerde Excel-formaat.');
+ const ids=new Set(source.map(x=>Number(x.id)));
+ if(body.length!==source.length)throw new Error('Onjuist aantal items in '+name);
+ for(const row of body){const id=Number(row[0]);if(!ids.delete(id))throw new Error('Onbekend of dubbel ID: '+id);
+ const payload=cols.map((h,i)=>i===0?id:String(row[i]??''));
+ if(!payload[1].trim()||!payload[cols.indexOf('spoken')].trim())throw new Error('Vertaling ontbreekt bij '+id);
+ rows.push({item_type:type,item_id:id,payload});}
+ }
+ if(!confirm('Alle 1400 items bijwerken vanuit Excel?'))return;
+ const {error}=await supabase.rpc('import_learning_content',{items:rows});if(error)throw error;
+ await syncOneDriveContent();location.reload();
+ }catch(e){setMsg(e.message||'Import mislukt')}finally{setBusy(false)}
  };
  const exportContent=async()=>{
   setBusy(true);try{
@@ -400,9 +424,9 @@ function AdminPanel({session,profile,enabledMissions=MISSION_TYPES,onMissionTogg
   <section className="admin-card audio-admin">
    <div className="audio-admin-head"><div><small>STEM VAN FARANGIS</small><h3>Valideren & audio opnemen</h3><p>Neem op, luister terug en vervang later zonder oude opnames kwijt te raken.</p></div><div className="audio-progress-badge"><b>{recordedCount}/{items.length}</b><span>{progressPct}% opgenomen</span></div></div>
    <div className="audio-progress-track"><i style={{width:`${progressPct}%`}}/></div>
-   <div className="audio-type-switch"><button className={recordType==='word'?'active':''} onClick={()=>changeType('word')}>Woorden</button><button className={recordType==='sentence'?'active':''} onClick={()=>changeType('sentence')}>Zinnen</button></div>
-   <div className="validation-tools"><select aria-label="Filter lesmateriaal" value={validationFilter} disabled={recording||!!audioUrl||busy} onChange={e=>{setValidationFilter(e.target.value);setRecordIndex(0)}}><option value="all">Alle items</option><option value="pending">Nog valideren</option><option value="audio">Audio ontbreekt</option></select><button disabled={busy||recording||!!audioUrl} onClick={exportContent}>Excel exporteren</button></div>
-   <div className="audio-browser"><button onClick={goPrev} disabled={recordIndex===0}><ChevronLeft/></button><input value={searchAudio} onChange={e=>{setSearchAudio(e.target.value);setRecordIndex(0)}} placeholder="Zoek nummer, Nederlands of fonetisch…"/><button onClick={goNext} disabled={recordIndex>=filteredItems.length-1}><ChevronRight/></button></div>
+   <div className="audio-type-switch"><button className={recordType==='word'?'active':''} disabled={busy||recording||!!audioUrl} onClick={()=>changeType('word')}>Woorden</button><button className={recordType==='sentence'?'active':''} disabled={busy||recording||!!audioUrl} onClick={()=>changeType('sentence')}>Zinnen</button></div>
+   <div className="validation-tools"><select aria-label="Filter lesmateriaal" value={validationFilter} disabled={recording||!!audioUrl||busy} onChange={e=>{setValidationFilter(e.target.value);setRecordIndex(0)}}><option value="all">Alle items</option><option value="pending">Nog valideren</option><option value="audio">Audio ontbreekt</option></select><button disabled={busy||recording||!!audioUrl} onClick={exportContent}>Excel exporteren</button><label>Excel importeren<input type="file" accept=".xlsx" disabled={busy||recording||!!audioUrl} onChange={e=>{const file=e.target.files?.[0];e.target.value="";importContent(file)}}/></label></div>
+   <div className="audio-browser"><button onClick={goPrev} disabled={busy||recording||!!audioUrl||recordIndex===0}><ChevronLeft/></button><input disabled={busy||recording||!!audioUrl} value={searchAudio} onChange={e=>{setSearchAudio(e.target.value);setRecordIndex(0)}} placeholder="Zoek nummer, Nederlands of fonetisch…"/><button onClick={goNext} disabled={busy||recording||!!audioUrl||recordIndex>=filteredItems.length-1}><ChevronRight/></button></div>
    {item?<>
     <div className="record-meta"><span>{recordType==='word'?'WOORD':'ZIN'} {item.id}</span><span className={existing?'done':'todo'}>{existing?'✓ Opgenomen':'Nog opnemen'}</span></div>
     <div className="record-prompt"><small>VALIDATIE · {draft?.status||'Onbekend'}</small>{draft&&<div className="validation-fields">{(recordType==='word'?['dutch','spoken','latin','script','category','notes']:['dutch','spoken','latin','grammar','notes']).map(h=><label key={h}>{({dutch:'Nederlands',spoken:'Fonetisch',latin:'Latijnse schrijfwijze',script:'Dari-schrift',category:'Categorie',grammar:'Grammatica',notes:'Notities'})[h]}<input disabled={busy||recording||!!audioUrl} value={draft[h]||''} onChange={e=>setDraft(d=>({...d,[h]:e.target.value}))}/></label>)}<div className="validation-tools"><button disabled={busy||recording||!!audioUrl} onClick={()=>saveValidation('REJECTED')}>Afkeuren</button><button disabled={busy||recording||!!audioUrl} onClick={()=>saveValidation('VALIDATED')}>Goedkeuren</button></div></div>}</div>
