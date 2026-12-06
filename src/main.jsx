@@ -562,7 +562,7 @@ function App(){
  const go=n=>{setTab(n);window.scrollTo({top:0,behavior:'smooth'})};
  const activeLesson=CURRICULUM.find(l=>!(game.game.v2Completed||[]).includes(l.number))||CURRICULUM[49];
  const startLesson=l=>{setSelectedLesson(l||activeLesson);go('lesson-v2')};
- const onPractice=(id,skill,ok)=>game.updateGame(g=>({...g,wordSkills:{...g.wordSkills,[id]:trackWord(g.wordSkills?.[id],skill,ok)},studyDays:{...g.studyDays,[localDay()]:(g.studyDays?.[localDay()]||0)+1},xp:(g.xp||0)+(ok?3:1)}));
+ const onPractice=(id,skill,ok)=>game.updateGame(g=>({...g,wordSkills:skill==='sentence'?g.wordSkills:{...g.wordSkills,[id]:trackWord(g.wordSkills?.[id],skill,ok)},studyDays:{...g.studyDays,[localDay()]:(g.studyDays?.[localDay()]||0)+1},xp:(g.xp||0)+(ok?3:1)}));
  const completeLesson=ids=>{if(tab==='review'){go('today');return}const l=selectedLesson||activeLesson;if(l.words.some(w=>w.status!=='VALIDATED')){go('path');return}const n=l.number;game.updateGame(g=>{const done=new Set(g.v2Completed||[]),was=done.has(n);done.add(n);const legacy=new Set(g.completedLevels||[]);legacy.add(n);return {...g,v2Completed:[...done],completedLevels:[...legacy],levelWordsCompleted:{...g.levelWordsCompleted,[n]:true},levelWordSeen:{...g.levelWordSeen,[n]:ids},kiteTickets:(g.kiteTickets||0)+(was?0:1)}});go('path')};
  if(!authReady)return <div className="auth-loading">Afghan Fluent laden…</div>;
  if(!session)return <LoginScreen onReady={setSession}/>;
