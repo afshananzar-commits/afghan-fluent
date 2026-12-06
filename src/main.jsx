@@ -13,6 +13,7 @@ import JSZip from 'jszip';
 import * as XLSX from 'xlsx';
 import { createClient } from '@supabase/supabase-js';
 import './styles.css';
+import Arcade from './Arcade.jsx';
 
 // PWA/offline: registreer de service worker en laat hem na iedere online start
 // de lokale afbeeldingen alvast downloaden. Dit is met name op iOS betrouwbaarder
@@ -446,6 +447,7 @@ function AdminPanel({session,profile,enabledMissions=MISSION_TYPES,onMissionTogg
 
 function Quick({title,sub,icon,onClick}){return <button className="quick-card" onClick={onClick}><span className="quick-icon">{icon}</span><div><b>{title}</b><small>{sub}</small></div></button>}
 function Today({app,game,go,displayName='Leerling'}){
+ const [arcadeOpen,setArcadeOpen]=useState(false);
   const reviewCount=reviewItems(game,30).length;
   const now=new Date();
   const startOfYear=new Date(now.getFullYear(),0,0);
@@ -454,9 +456,11 @@ function Today({app,game,go,displayName='Leerling'}){
   const todayFact=AFGHAN_FACTS[(dayOfYear-1)%AFGHAN_FACTS.length];
   const dailyDone=Math.min(game.daily||0,game.goal||5);
   const dailyGoal=game.goal||5;
+  if(arcadeOpen)return <Arcade words={CURRICULUM.slice(0,game.level).flatMap(l=>l.words)} level={game.level} records={game.game.arcadeRecords||{}} onExit={()=>setArcadeOpen(false)} speak={w=>speak(w.spoken||w.latin,.8,'word',w.id)} onScore={(id,score)=>{game.updateGame(g=>({...g,arcadeRecords:{...g.arcadeRecords,[id]:Math.max(g.arcadeRecords?.[id]||0,score)}}));if(score>0)awardXP(game,Math.min(30,Math.floor(score/10)),'arcade')}}/>;
   return <div className="screen today-screen home-v14 home-v16">
     <section className="welcome home-welcome-v2"><div className="welcome-copy"><p className="kicker">GOEDE DAG</p><h1>Salaam, {displayName}! <span>👋</span></h1><p className="welcome-line">Vandaag is een mooie dag om te leren.</p></div><div className="home-coach-stage" aria-hidden="true"><img className="home-coach-character" src={COACH_IMAGES.welcome} alt=""/></div></section>
     <div className="continue-card" onClick={()=>go(game.game.lastTab&&game.game.lastTab!=='today'?game.game.lastTab:'path')}><div className="continue-copy"><small>GA VERDER WAAR JE WAS</small><h2>Verder leren</h2><div className="mini-progress"><i style={{width:`${Math.min(100,game.daily)}%`}}/></div></div><span className="continue-lesson-art"><LessonPicture lesson={CURRICULUM[game.level-1]}/></span><button aria-label="Verder leren"><ChevronRight/></button></div>
+    <button className="arc-entry" onClick={()=>setArcadeOpen(true)}><span><b>Spelletjesplein</b><small>Zes nieuwe avonturen</small></span><Play/></button>
     <section className="today-dashboard"><div className="today-dashboard-head"><span>VANDAAG</span><b>Jouw ritme</b></div><div className="today-metrics"><div><span className="today-metric-icon"><Trophy/></span><p><small>DAGDOEL</small><b>{dailyDone}/{dailyGoal}</b></p></div><div><span className="today-metric-icon kite"><img src="/images/game/kite.png" alt=""/></span><p><small>VLIEGERS</small><b>{game.xp}</b></p></div><div><span className="today-metric-icon"><Flame/></span><p><small>STREAK</small><b>{app.progress.streak||1} dag</b></p></div></div><div className="today-goal-bar"><i style={{width:`${Math.min(100,dailyDone/dailyGoal*100)}%`}}/></div></section>
     <section className="daily-discoveries">
       {todayWord&&<button className="word-of-day" onClick={()=>go('words')}><div className="wod-mark">Aa</div><div className="wod-copy"><small>WOORD VAN VANDAAG</small><b>{todayWord.spoken||todayWord.latin||'—'}</b><span>{todayWord.dutch}</span></div><span className="wod-sound" onClick={e=>{e.stopPropagation();speak(todayWord.spoken||todayWord.latin,.8)}}><Volume2/></span></button>}
