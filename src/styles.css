@@ -4960,3 +4960,19 @@
 .premium-game-focus .sentence-builder-v29 .builder-v29-coach-note{align-self:center!important;padding:8px!important}
 .premium-game-focus .sentence-builder-v29 .builder-v29-actions{grid-column:1/-1!important}
 .premium-game-focus .builder-v29-tools button{color:#52765b!important}
+
+/* Compact game composition: preserve the entire coach artwork */
+.premium-game-focus{gap:4px!important;padding-top:4px!important;padding-bottom:8px!important}
+.premium-game-focus>.focus-exit{min-height:36px!important;margin-bottom:0!important}
+.premium-game-focus .game-card.sentence-builder-v29{gap:5px!important;padding:8px 10px!important;justify-content:flex-start!important}
+.premium-game-focus .builder-v29-title h2{font-size:clamp(18px,4.7vw,24px)!important;margin:0 0 3px!important}
+.premium-game-focus .unified-picture-word{font-size:29px!important;line-height:1.1!important;padding:0!important}
+.premium-game-focus .premium-listen-word{padding:0!important;margin:0!important;min-height:26px!important}
+.premium-game-focus .unified-picture-grid{gap:7px!important}
+.premium-game-focus .unified-picture-grid .word-illustration{height:clamp(76px,min(25vw,13dvh),135px)!important}
+.premium-game-focus .sentence-builder-v29 .builder-v29-coach-zone{grid-template-columns:minmax(0,46%) minmax(0,1fr)!important;gap:4px 8px!important;padding:0!important;align-items:center!important;flex:0 0 auto!important}
+.premium-game-focus .sentence-builder-v29 .builder-v29-coach{height:clamp(125px,21dvh,210px)!important;max-height:none!important;margin:0!important;padding:0!important;clip-path:none!important;overflow:visible!important;align-self:center!important}
+.premium-game-focus .sentence-builder-v29 .builder-v29-coach img{display:block!important;position:static!important;inset:auto!important;width:100%!important;height:100%!important;min-height:0!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center bottom!important;aspect-ratio:auto!important;clip-path:none!important;transform:none!important;margin:0!important;padding:0!important}
+.premium-game-focus .sentence-builder-v29 .builder-v29-actions{gap:3px!important}
+.premium-game-focus .builder-v29-actions button{min-height:36px!important}
+.premium-game-focus .builder-v29-actions .ghost-game{min-height:26px!important}
