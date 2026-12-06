@@ -4916,3 +4916,39 @@
 .lesson-finish-art{display:block;width:88px;height:88px;margin:0 auto 8px}
 .word-intro-choice .lesson-intro-art{overflow:hidden;padding:3px;box-sizing:border-box}
 .continue-lesson-art{display:block;width:48px;height:48px;flex:0 0 48px;align-self:center;overflow:hidden}
+
+/* Premium focused games: shared compact layout */
+.app:has(.premium-game-focus) .bottom-nav{display:none!important}
+.premium-game-focus{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;padding:8px 14px calc(16px + env(safe-area-inset-bottom))!important;gap:10px!important}
+.premium-game-focus>.page-head{display:none!important}
+.premium-game-focus>.focus-exit{min-height:42px!important;height:auto!important;width:100%!important;justify-content:flex-start!important}
+.premium-game-focus .game-card.sentence-builder-v29{display:flex!important;flex-direction:column!important;gap:10px!important;position:relative!important;height:auto!important;min-height:0!important;max-height:none!important;padding:14px!important;margin:0!important;border:0!important;box-shadow:none!important;background:transparent!important;overflow:visible!important}
+.premium-game-focus .sentence-builder-v29 .builder-v29-head{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:8px!important;min-height:0!important;height:auto!important;padding:0!important;margin:0!important}
+.premium-game-focus .builder-v29-title{flex:1;min-width:0}
+.premium-game-focus .builder-v29-title h2{font-size:clamp(20px,5vw,27px)!important;line-height:1.15!important;margin:4px 0!important}
+.premium-game-focus .builder-v29-title small{display:none!important}
+.premium-game-focus .builder-v29-title p{font-size:12px!important;margin:4px 0!important}
+.premium-game-focus .sentence-builder-v29 .builder-v29-tools{position:static!important;display:flex!important;gap:4px!important;width:auto!important;height:auto!important;transform:none!important;flex-shrink:0}
+.premium-game-focus .builder-v29-tools button{position:static!important;transform:none!important;width:34px!important;height:34px!important;min-width:34px!important;border-radius:50%!important;padding:6px!important}
+.premium-game-focus .builder-v29-tools button svg{width:18px;height:18px}
+.premium-question-progress{height:5px;background:#e4dacb;border-radius:8px;overflow:hidden;margin-top:6px}
+.premium-question-progress i{display:block;height:100%;background:#52765b;border-radius:8px}
+.premium-game-focus .unified-picture-word{font-size:32px!important;margin:0!important;text-align:center}
+.premium-listen-word{display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:transparent;color:#52765b;font-size:12px;padding:4px;align-self:center}
+.premium-listen-word svg{width:16px}
+.premium-game-focus .unified-picture-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+.premium-game-focus .unified-picture-grid button{position:relative!important;min-height:0!important;height:auto!important;padding:5px!important;border-radius:15px!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important}
+.premium-game-focus .unified-picture-grid .word-illustration{height:clamp(90px,28vw,150px)!important;min-height:0!important;max-height:none!important;width:100%!important;background:transparent!important}
+.premium-game-focus .unified-picture-grid .word-illustration img{width:100%!important;height:100%!important;object-fit:contain!important;mix-blend-mode:multiply}
+.premium-game-focus .sentence-builder-v29 .builder-v29-coach-zone{position:relative!important;inset:auto!important;display:grid!important;grid-template-columns:48px minmax(0,1fr)!important;align-items:center!important;gap:8px!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:8px 0 0!important;background:transparent!important;overflow:visible!important}
+.premium-game-focus .sentence-builder-v29 .builder-v29-coach{position:relative!important;width:48px!important;height:48px!important;min-height:0!important;overflow:hidden!important;border-radius:50%;background:#e8dfd0}
+.premium-game-focus .sentence-builder-v29 .builder-v29-coach img{position:static!important;width:100%!important;height:100%!important;max-height:none!important;object-fit:cover!important;object-position:center top!important;transform:none!important}
+.premium-game-focus .sentence-builder-v29 .builder-v29-coach-note{position:static!important;inset:auto!important;width:auto!important;max-width:none!important;margin:0!important;padding:4px!important;background:transparent!important;border:0!important;box-shadow:none!important;transform:none!important}
+.premium-game-focus .builder-v29-coach-note small{font-size:9px!important}
+.premium-game-focus .builder-v29-coach-note span{font-size:12px!important;line-height:1.35!important}
+.premium-game-focus .sentence-builder-v29 .builder-v29-actions{position:static!important;inset:auto!important;grid-column:1/-1;width:100%!important;display:flex!important;flex-direction:column-reverse!important;gap:5px!important;margin:0!important;padding:0!important;transform:none!important}
+.premium-game-focus .builder-v29-actions button{width:100%!important;min-height:42px!important;font-size:13px!important}
+.premium-game-focus .builder-v29-actions .ghost-game{background:transparent!important;border:0!important;min-height:30px!important}
+.premium-game-focus .unified-choice-grid{gap:8px!important;margin:0!important}
+.premium-game-focus .unified-choice-grid button{min-height:46px!important;height:auto!important}
+.premium-game-focus .builder-v29-slots,.premium-game-focus .builder-v29-bank{margin:0!important}
