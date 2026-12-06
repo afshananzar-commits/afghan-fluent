@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {buildV2Curriculum,trackWord,mastery,dueWords,goalPercent,localDay} from '../src/learning-v2.js';
+const w=JSON.parse(fs.readFileSync(new URL('../src/vocabulary.json',import.meta.url))).map(r=>({id:r[0],dutch:r[1],category:r[3],spoken:r[4],latin:r[5],status:r[9]}));
+const s=JSON.parse(fs.readFileSync(new URL('../src/sentences.json',import.meta.url))).map(r=>({id:r[0],dutch:r[1],spoken:r[2],latin:r[3],status:r[4]}));
+test('50 numbered levels with goals, all nonrejected word IDs covered, no empty lessons',()=>{const l=buildV2Curriculum(w,s);assert.equal(l.length,50);assert.equal(new Set(l.map(x=>x.id)).size,50);assert.ok(l.every(x=>x.goal&&x.words.length));assert.deepEqual([...new Set(l.flatMap(x=>x.words.map(w=>w.id)))].sort((a,b)=>a-b),w.filter(x=>x.status!=='REJECTED').map(x=>x.id).sort((a,b)=>a-b))});
+test('category edits do not move words to other levels',()=>{const a=buildV2Curriculum(w,s),b=buildV2Curriculum(w.map(x=>({...x,category:'test'})),s);assert.deepEqual(a.map(l=>l.words.map(x=>x.id)),b.map(l=>l.words.map(x=>x.id)))});
+test('no rejected words or sentences in lessons',()=>{assert.ok(buildV2Curriculum(w,s).every(l=>[...l.words,...l.sentences].every(x=>x.status!=='REJECTED')))});
+test('skills tracked separately, correct answers schedule review, errors due immediately',()=>{const n=Date.UTC(2026,0,1);let p=trackWord({},'recall',true,n);p=trackWord(p,'listen',false,n);assert.equal(p.recall.streak,1);assert.equal(p.listen.streak,0);assert.equal(Date.parse(p.listen.due),n);assert.ok(Date.parse(p.recall.due)>n);assert.equal(mastery(p),0);assert.deepEqual(dueWords([{id:1,status:'VALIDATED'}],{1:p},[],n).map(x=>x.id),[1])});
+test('goal percent bounded and local day formatting',()=>{assert.equal(goalPercent(4,10),40);assert.equal(goalPercent(20,10),100);assert.equal(goalPercent(-1,10),0);assert.equal(localDay(new Date(2026,11,6,23,59)),'2026-12-06')});
