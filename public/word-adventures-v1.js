@@ -8,9 +8,9 @@ const pic=id=>'/images/words/'+String(id).padStart(3,'0')+'.png';
 const person=who=>'/images/game/'+who+'-idle.png';
 const shuffle=a=>{let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
 const rooms=[
-{title:'De woonkamer',subtitle:'Een gezellige middag thuis',kind:'living',objects:[[163,17,25,20,26],[168,71,22,32,28],[158,21,60,37,35],[1,62,70,34,32],[2,87,73,23,34],[6,55,49,13,16],[165,74,47,12,15],[20,66,52,13,17]]},
-{title:'De keuken',subtitle:'Alles klaar voor het eten',kind:'kitchen',objects:[[175,15,37,28,47],[177,84,38,27,42],[180,48,22,20,23],[181,69,21,20,24],[19,27,72,17,22],[16,47,65,13,21],[10,69,66,20,24],[201,88,77,16,26],[182,17,49,17,20],[215,47,86,17,19]]},
-{title:'De slaapkamer',subtitle:'Zoek de spullen voor morgen',kind:'bedroom',objects:[[160,17,36,28,50],[162,71,22,25,30],[159,58,66,43,38],[163,87,51,17,29],[6,84,78,13,18],[165,22,72,14,16],[185,42,26,15,18],[170,43,39,22,23]]}];
+{title:'De woonkamer',subtitle:'Een gezellige middag thuis',kind:'living',objects:[[163,17,25,20,26],[168,71,22,32,28],[158,21,60,37,35],[1,60,76,30,28],[2,88,77,21,30],[6,49,46,13,16],[165,86,47,12,15],[20,65,47,13,17]]},
+{title:'De keuken',subtitle:'Alles klaar voor het eten',kind:'kitchen',objects:[[175,15,34,28,47],[177,84,38,27,42],[180,48,22,19,23],[181,69,21,19,24],[19,35,65,17,22],[16,52,64,13,21],[10,70,68,20,24],[201,88,79,16,24],[182,17,76,17,20],[215,47,87,17,19]]},
+{title:'De slaapkamer',subtitle:'Zoek de spullen voor morgen',kind:'bedroom',objects:[[160,17,36,28,50],[162,71,22,25,30],[159,58,66,43,38],[163,89,50,17,29],[6,87,80,13,18],[165,22,75,14,16],[185,42,12,15,18],[170,43,39,22,23]]}];
 const decks=[{title:'Thuis',ids:[1,2,6,158,159,160,162,163,165,168,170,185]},{title:'Aan tafel',ids:[9,10,11,16,19,20,21,180,181,182,199,201,203]},{title:'Op de markt',ids:[215,216,219,221,10,11,199,201,203]}];
 const initialMode=new URLSearchParams(location.search).get('game');
 let state={mode:initialMode==='search'||initialMode==='memory'?initialMode:'menu',phase:'intro',character:'boy',difficulty:0,round:0,found:[],targets:[],wrong:null,attempts:0,hint:false,deck:[],open:[],matched:[],moves:0,locked:false,sound:true};
