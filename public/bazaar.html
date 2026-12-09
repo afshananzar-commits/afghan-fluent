@@ -6,4 +6,38 @@
 html,body{min-height:100vh;min-height:100dvh}.intro{min-height:100vh;min-height:100dvh}#app{min-height:100vh;min-height:100dvh}
 
 .exit-game{display:grid;place-items:center;min-width:36px;height:44px;text-decoration:none;color:#fff4da;font-size:30px;line-height:1}.game-return{display:block;color:#efe2c4;text-align:center;padding:12px;text-decoration:none;font-size:13px}.top .brand{gap:5px}.brand strong{font-size:clamp(16px,4.7vw,20px)}@media(max-width:350px){.brand-icon{display:none}.top{padding:6px 8px}.hud{gap:3px}}
+
+/* One-screen mobile playfield. Flexible art, readable controls and a scroll fallback
+   only if accessibility settings or an exceptionally small viewport require it. */
+@media(max-width:740px) and (orientation:portrait){
+#app{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:auto;padding-bottom:env(safe-area-inset-bottom,0px)}
+.top{flex:0 0 auto;height:calc(50px + env(safe-area-inset-top,0px));padding:calc(3px + env(safe-area-inset-top,0px)) 10px 3px}
+.top .brand-icon{height:29px;width:25px}.top .brand strong{font-size:clamp(16px,4.7vw,20px)}
+.hero,.hero-copy{min-height:0;height:clamp(65px,12dvh,100px)}
+.hero{flex:0 0 auto}.hero-copy{padding:7px 92px 7px 12px;gap:2px}.hero-copy h1{font-size:clamp(19px,5.6vw,25px);margin:2px 0}.hero-copy p{font-size:11px;line-height:1.15}.hero-copy .eyebrow{font-size:8px;letter-spacing:1px}.road{margin-top:3px}.character{height:calc(100% + 13px);right:7px}
+.section{flex:1 0 auto;min-height:0;display:flex;flex-direction:column;gap:6px;padding:7px 10px 9px}
+.section>.order,.section>.shop-tabs,.section>.basket,.section>.primary,.section>.message{flex:0 0 auto}
+.order{padding:6px 9px;gap:4px}.order-head strong{font-size:12px}.order-head small{font-size:9px}
+.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.word{padding:2px 5px 2px 8px;min-height:33px}.word b{font-size:17px}.word button{width:30px;height:30px}.word em{font-size:10px;margin-top:1px}
+.shop-tabs{gap:5px}.shop-tab{height:44px;padding:4px 5px;gap:5px;font-size:10px}.shop-tab img{width:30px;height:30px}
+.section>.market{flex:1 0 145px;min-height:145px;display:flex;flex-direction:column;max-height:none;box-shadow:0 3px 0 #b18f63,0 5px 10px #523b201c}
+.market-sign{flex:0 0 auto;margin-top:4px;padding:2px 20px;font-size:13px}.market-sign:before,.market-sign:after{top:5px}.awning{flex:0 0 21px;height:21px;margin-top:3px}
+.stall-interior{flex:1;min-height:0;display:flex;flex-direction:column;padding:2px 9px 0}
+.shelf{flex:1;min-height:0;align-items:stretch;grid-template-rows:minmax(0,1fr);padding:0;gap:4px}.shelf:after{height:5px;bottom:0}
+.product{height:auto;min-height:45px;padding:1px 2px 7px;justify-content:center;overflow:hidden}.product img{flex:1;min-height:0;width:100%;height:0;object-fit:contain}.product .price{flex-shrink:0;margin-top:0;font-size:11px;padding:1px 6px}.product .quantity{top:1px;right:2px;min-width:19px;height:19px;font-size:10px}.shop-foot{flex:0 0 7px;height:7px;border-top-width:2px}
+.basket{display:grid;grid-template-columns: minmax(0,1fr);gap:4px;padding:5px 8px}.basket-title svg{width:25px;height:25px}.basket-title b{font-size:15px}.basket-title small,.basket-total small{font-size:10px}.basket-total{font-size:17px}
+.bag-items{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;min-height:35px;padding:3px 3px 0;scrollbar-width:none;gap:5px}.bag-items::-webkit-scrollbar{display:none}.bag-item{flex:0 0 34px;width:34px;height:34px}.bag-item .minus{right:-2px;top:-2px}.empty{font-size:11px;padding:2px 0}
+.section>.primary{min-height:46px}.section>.fine-print{display:none}.message{font-size:11px;line-height:1.2;padding:6px 8px}
+.cash-section{flex:1 0 auto;min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:7px;padding:9px 12px 10px}.cash-head h2{font-size:22px}.cash-head .secondary{min-height:40px}.desk{padding:7px 9px;gap:6px}.receipt{padding:7px 10px 10px}.receipt h3{font-size:18px;padding-bottom:4px}.receipt-line{padding:3px 0;gap:5px;font-size:12px}.receipt-line img{width:25px;height:25px}.receipt-line.total{font-size:17px;padding-top:5px}.note{min-height:43px;padding:4px 12px}.note strong{font-size:23px}.coins{gap:12px}.coin-button{width:54px;height:54px;font-size:23px}.coin-button small{bottom:7px;font-size:6px}.tray{padding:6px;gap:3px}.tray strong{font-size:23px}.coin-stack{flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;min-height:23px}.coin-stack button{flex:0 0 23px}.cash-section>.primary,.cash-section>.secondary{flex-shrink:0;min-height:44px}
+.win{flex:1 0 auto;min-height:0;gap:9px;padding:14px 14px;align-content:center}.medal{width:72px;height:72px;font-size:38px;border-width:4px}.win h2{font-size:28px}.stars{font-size:23px}.win-list{padding:8px;gap:4px}.win-item{padding:2px 0 3px;gap:6px}.win-item img{width:29px;height:29px}.win-item b{font-size:16px}.win .primary,.win .secondary{min-height:44px}
+.intro{flex:1 0 auto;min-height:0;height:auto}.intro-top{padding:calc(12px + env(safe-area-inset-top,0px)) 14px 5px}.intro-top h1{font-size:clamp(34px,10vw,50px);margin:6px 0}.choose{flex:1 1 0;min-height:160px;align-items:stretch;padding:0 15px}.choose button{height:auto;min-height:0;justify-content:flex-end;padding-bottom:8px}.choose img{height:clamp(150px,33dvh,290px);max-width:100%;object-fit:contain}.intro-panel{padding:6px 14px 10px;gap:7px}.intro-panel .taskline{font-size:12px;line-height:1.35}.intro-panel .rules{gap:9px}.game-return{padding:7px}.intro-panel .primary{min-height:48px}
+}
+@media(max-width:740px) and (orientation:portrait) and (min-height:590px){
+#app:has(.section){overflow:hidden}.section{flex:1 1 0;overflow:auto;scrollbar-width:none}.section::-webkit-scrollbar{display:none}
+}
+@media(max-width:740px) and (orientation:portrait) and (max-height:690px){
+.hero,.hero-copy{height:66px}.hero-copy p{display:none}.character{height:78px}.hero-copy h1{font-size:20px}.section{gap:5px;padding:5px 8px 7px}.order-head{display:none}.word{min-height:32px}.word button{width:30px;height:30px}.shop-tab{height:42px}.market-sign{display:none}.awning{margin-top:0;flex-basis:19px}.basket-title small{font-size:9px}.basket{padding:4px 7px}.cash-section{gap:5px}.cash-section .desk{padding:5px 7px}.cash-section .receipt h3{font-size:16px}.receipt-line img{width:21px;height:21px}
+}
+@media(max-width:360px) and (orientation:portrait){.shop-tab{font-size:9px;gap:3px}.shop-tab img{width:24px;height:24px}.brand small{letter-spacing:1px}.hud{gap:3px}.word b{font-size:15px}}
+
 </style></head><body><main id="app"><div class="intro"><div class="intro-top"><small>AFGHAN FLUENT · TAALAVONTUREN</small><h1>De grote<br>bazaar</h1><p>Een markt vol nieuwe woorden.</p></div><div class="choose"><button class="chosen" disabled><img src="/images/game/boy-idle.png" alt="Aeden"><span class="name">Aeden</span></button><button disabled><img src="/images/game/girl-idle.png" alt="Lena"><span class="name">Lena</span></button></div><div class="intro-panel"><p id="startup-status" class="taskline" role="status">Het spel wordt geladen…</p><a class="primary" href="/bazaar.html?retry=1" style="text-decoration:none">Opnieuw laden</a><a href="/" class="game-return">‹ Terug naar Afghan Fluent</a><noscript><p class="taskline">JavaScript is uitgeschakeld. Open het spel in Safari.</p></noscript></div></div></main><script defer src="/bazaar-game-v1.js"></script></body></html>
