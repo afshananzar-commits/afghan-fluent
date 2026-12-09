@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'afghan-fluent-offline-v4-bazaar';
+const CACHE_VERSION = 'afghan-fluent-offline-v5-bazaar-fit';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
