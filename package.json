@@ -15,6 +15,7 @@
     "lucide-react": "latest",
     "jszip": "latest",
     "xlsx": "latest",
-    "@supabase/supabase-js": "latest"
+    "@supabase/supabase-js": "latest",
+    "three": "0.180.0"
   }
 }
