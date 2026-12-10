@@ -9,7 +9,7 @@ export function heroPose(p){
  const a=climb?Math.sin(t):run?Math.sin(t):0;
  const b=climb?Math.sin(t+Math.PI):run?Math.sin(t+Math.PI):0;
  const side=(sign,w)=>{
-  if(climb)return {shoulder:[sign*15,66+bob,0],elbow:[sign*24,79+w*9,8],hand:[sign*21,88+w*12,24],hip:[sign*8,42+bob,0],knee:[sign*14,22+w*8,15],foot:[sign*13,5+w*11,24]};
+  if(climb){const f=((phase+(sign===1?.5:0))%1+1)%1,g=(f+.5)%1;const rung=t=>t<.5?-48*t:-24+48*(t-.5);const handY=95+rung(f),footY=26+rung(g);return {shoulder:[sign*15,66+bob,0],elbow:[sign*24,(66+handY)/2,10],hand:[sign*19,handY,24],hip:[sign*8,42+bob,0],knee:[sign*15,(42+footY)/2,14],foot:[sign*13,footY,24]};}
   if(glide)return {shoulder:[sign*15,66,0],elbow:[sign*32,71,0],hand:[sign*46,76,0],hip:[sign*8,42,0],knee:[sign*12,22,10],foot:[sign*13,5,-4]};
   if(jump)return {shoulder:[sign*15,66,0],elbow:[sign*24,78,4],hand:[sign*25,92,9],hip:[sign*8,42,0],knee:[sign*12,25,sign*10],foot:[sign*12,8,sign*6]};
   return {shoulder:[sign*15,66+bob,0],elbow:[sign*20,50+bob,-w*12],hand:[sign*19,36+bob,-w*22],hip:[sign*8,42+bob,0],knee:[sign*9,24+bob,w*16],foot:[sign*10,5+Math.max(0,-w)*9,w*27]};
@@ -43,8 +43,8 @@ export function createHero(character){
  const up=new T.Vector3(0,1,0),a=new T.Vector3(),b=new T.Vector3(),d=new T.Vector3();
  function segment(o,from,to,r){a.fromArray(from);b.fromArray(to);d.subVectors(b,a);o.position.copy(a).add(b).multiplyScalar(.5);o.scale.set(r,Math.max(1,d.length()/3),r);o.quaternion.setFromUnitVectors(up,d.normalize())}
  function update(p){
-  const pose=heroPose(p);body.rotation.y=pose.yaw;const dy=pose.bob;
-  for(const o of [torso,hem,neck,head,cap,pack]){} // head and torso keep a stable silhouette
+  const pose=heroPose(p);const delta=Math.atan2(Math.sin(pose.yaw-body.rotation.y),Math.cos(pose.yaw-body.rotation.y));body.rotation.y+=delta*.38;const dy=pose.bob;
+  // Head and backpack keep a stable silhouette.
   torso.position.y=56+dy;hem.position.y=43+dy;
   [pose.left,pose.right].forEach((v,i)=>{const l=limbs[i];segment(l.upper,v.shoulder,v.elbow,5.5);segment(l.lower,v.elbow,v.hand,4.1);segment(l.thigh,v.hip,v.knee,6.2);segment(l.shin,v.knee,v.foot,5.2);l.hand.position.fromArray(v.hand);l.foot.position.fromArray(v.foot);});
  }
