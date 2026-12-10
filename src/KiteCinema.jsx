@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {KITE_WORLDS} from './KiteScenery.jsx';
-import {createHero} from './KiteHero.jsx';
+
 
 // Orthographic camera: gameplay stays pixel-aligned with the existing collision plane.
 const H=717,W=1536,ANGLE=.22,COS=Math.cos(ANGLE),SIN=Math.sin(ANGLE);
@@ -84,13 +84,13 @@ export function KiteCinema({worldIndex,platforms,ladders,kites,found,worldWidth,
  const lost=e=>{e.preventDefault();alive=false;cancelAnimationFrame(raf);onReady(false)};
  try{renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;el.appendChild(renderer.domElement);renderer.domElement.addEventListener('webglcontextlost',lost);
  scene=new T.Scene();scene.add(new T.HemisphereLight('#fff0d3','#506c70',1.45));const sun=new T.DirectionalLight('#ffd29a',2.3);sun.position.set(100,1150,750);sun.target.position.set(worldUnits/2,300,0);sun.castShadow=true;sun.shadow.mapSize.set(2048,1024);Object.assign(sun.shadow.camera,{left:-worldUnits*.65,right:worldUnits*.65,top:850,bottom:-850,near:1,far:3000});sun.shadow.normalBias=1.4;sun.shadow.bias=-.0002;scene.add(sun,sun.target);const fill=new T.DirectionalLight('#a5d6e8',.8);fill.position.set(550,250,-500);scene.add(fill);
- view=new T.OrthographicCamera(-200,200,H/2,-H/2,1,3500);const art=build(scene,worldIndex,platforms,ladders,kites,worldUnits);const hero=createHero(character);scene.add(hero.root);engine.current={renderer,scene,view,art};let lastW=0,lastH=0,lastDraw=0;
+ view=new T.OrthographicCamera(-200,200,H/2,-H/2,1,3500);const art=build(scene,worldIndex,platforms,ladders,kites,worldUnits);engine.current={renderer,scene,view,art};let lastW=0,lastH=0,lastDraw=0;
  const draw=(time)=>{if(!alive)return;raf=requestAnimationFrame(draw);if(time-lastDraw<25)return;lastDraw=time;try{const p=latest.current,v=p.viewport;if(!v.w||!v.h)return;if(v.w!==lastW||v.h!==lastH){renderer.setSize(v.w,v.h,false);lastW=v.w;lastH=v.h}
  const visible=worldUnits*v.w/p.worldWidth,cx=worldUnits*(p.camera+v.w/2)/p.worldWidth,cy=H/(2*COS);view.left=-visible/2;view.right=visible/2;view.top=H/2;view.bottom=-H/2;view.position.set(cx,cy+SIN*1250,COS*1250);view.lookAt(cx,cy,0);view.updateProjectionMatrix();
- art.prizes.forEach((g,id)=>{g.visible=!p.found.has(id);const k=kites.find(v=>v.id===id);g.position.y=Y(k.y)+Math.sin(time*.002+id)*5;g.rotation.z=Math.sin(time*.0015+id)*.13;g.rotation.y=Math.sin(time*.001+id)*.23});art.dust.position.x=Math.sin(time*.0003)*22;if(p.player){const h=p.player,z=h.pose==='climb'?42:25;hero.root.position.set(h.x+36,Y(h.y+112)+z*Math.tan(ANGLE),z);hero.root.scale.setScalar(1/COS);hero.root.visible=!(h.invuln>0&&Math.floor(time/115)%2);hero.update(h)}renderer.render(scene,view)}catch(e){lost({preventDefault(){}})}};
+ art.prizes.forEach((g,id)=>{g.visible=!p.found.has(id);const k=kites.find(v=>v.id===id);g.position.y=Y(k.y)+Math.sin(time*.002+id)*5;g.rotation.z=Math.sin(time*.0015+id)*.13;g.rotation.y=Math.sin(time*.001+id)*.23});art.dust.position.x=Math.sin(time*.0003)*22;renderer.render(scene,view)}catch(e){lost({preventDefault(){}})}};
  renderer.compile(scene,view);onReady(true);raf=requestAnimationFrame(draw);
  }catch(e){onReady(false);dispose()}
  return dispose;
- },[worldIndex,platforms,ladders,kites,character,worldUnits]);
+ },[worldIndex,platforms,ladders,kites,worldUnits]);
  return <div ref={mount} className="kc-render" aria-hidden="true"/>;
 }
