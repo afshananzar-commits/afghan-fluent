@@ -1,0 +1,45 @@
+
+/* CINEMATIC EDITION — the world, not the interface, is the hero. */
+.kite-v17{background:#102b28!important}
+.kite-v17 .v11-header{height:calc(47px + env(safe-area-inset-top,0px));background:#102b28;border-color:#e4c38424;padding-left:12px;padding-right:12px}
+.kite-v17 .v11-header button{background:transparent;border-color:#dfc59c40;border-radius:50%;height:34px;width:34px}
+.kite-v17 .v11-header button svg{width:18px;height:18px}
+.kite-v17 .v11-header strong{font-size:clamp(19px,5vw,25px);letter-spacing:-.7px;color:#fff4db}
+.kite-v17 .v11-header small{font-size:7px;letter-spacing:.23em;color:#e3c18c}
+.kc-render{position:absolute;inset:0;pointer-events:none;z-index:4;opacity:0}
+.kc-render canvas{width:100%;height:100%;display:block}
+.kc-live .kc-render{opacity:1}.kc-live .ka-world{visibility:hidden}
+.kc-live .ka-sky{filter:saturate(.88) contrast(.91) brightness(.98)}
+.kc-live .ka-sunwash{background:radial-gradient(ellipse at 10% -15%,#fce4b137,transparent 58%),linear-gradient(180deg,#fbd7a20b,transparent 60%,#30291d21)}
+.kite-v17 .v11-stage:after{content:"";position:absolute;z-index:10;inset:0;box-shadow:inset 0 0 50px #12262327;pointer-events:none}
+.kite-v17 .ka-actors .v11-player{filter:drop-shadow(1px 5px 3px #211b145e) saturate(.92) contrast(1.05);transform-origin:center 85%}
+.kite-v17 .v11-player.pose-run{animation:kcRun .23s ease-in-out infinite alternate}
+@keyframes kcRun{0%{translate:0 0;rotate:-2deg}100%{translate:0 -1.5px;rotate:2deg}}
+.kc-discovery-flash{position:absolute;inset:0;z-index:39;pointer-events:none;background:radial-gradient(ellipse at center,#ffe7a7aa,transparent 72%);animation:kcFlash .8s ease-out both}
+@keyframes kcFlash{0%{opacity:0;scale:.85}22%{opacity:.9;scale:1}100%{opacity:0;scale:1.15}}
+.kite-v17 .kite15-hud{top:11px;left:11px;right:11px}
+.kite-v17 .kite15-mission,.kite-v17 .kite15-clock{min-height:40px;padding:5px 9px;border-radius:10px;background:#102d27e5;border:1px solid #f1d7a663;box-shadow:0 3px 12px #11292233}
+.kite-v17 .kite15-mission b,.kite-v17 .kite15-clock b{font-size:14px}
+.kite-v17 .kite15-map{background:#102e28;border-top:1px solid #efcd9433}
+.kite-v17 .kite15-map svg{height:23px}
+.kite-v17 .v11-controls{background:#102b28;padding-top:7px;border-top:0}
+.kite-v17 .v11-controls button{border:1px solid #aeb99577;background:radial-gradient(circle at 30% 20%,#46665b,#25463b 80%);box-shadow:0 3px 0 #071f19,inset 0 1px 0 #ffffff35}
+.kite-v17 .v11-controls .v11-action{background:linear-gradient(150deg,#f9e3b2,#bb914e)!important}
+.kite-v17.phase-select .v11-overlay{background:linear-gradient(0deg,#102b28f7,#102b28b8 35%,#102b2820 73%);padding:10px 14px calc(11px + env(safe-area-inset-bottom,0px));}
+.kite-v17 .v14-start-panel{color:#f5e5c4;background:linear-gradient(150deg,#193c35f5,#0f2d28f7);border:1px solid #e8c68b65;box-shadow:0 14px 40px #081c19a0;border-radius:20px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.kite-v17 .v14-start-panel h2{color:#fff3d4;font-weight:600;letter-spacing:-1.8px;font-size:clamp(34px,10vw,52px)!important}
+.kite-v17 .v14-start-panel>small,.kite-v17 .ka-intro-kicker{color:#e1c18b;border-color:#e5ca9433}
+.kite-v17 .v14-start-panel p{color:#dacdb4}
+.kite-v17 .v14-start-panel .v11-characters button{color:#f5e5c8;background:linear-gradient(145deg,#2b5145,#1e3a32);border-color:#d6bb8255}
+.kite-v17 .v14-start-panel .v11-characters button.selected{background:linear-gradient(145deg,#476654,#2f5246);border-color:#e3c589}
+.kite-v17 .v14-start-panel .v11-characters img{filter:drop-shadow(0 5px 5px #061d1a70)}
+.kite-v17 .v14-difficulty>small{color:#dfc18b}.kite-v17 .v14-difficulty>button{color:#f1dfba;background:#1a3b33;border-color:#d8b77944}
+.kite-v17 .v14-difficulty>button small{color:#c3bba4}.kite-v17 .v14-difficulty>button.selected{background:#36584a;border-color:#d9bd81}
+.kite-v17 .v14-difficulty>button>span{background:#203e34;color:#e9d8b2;border-color:#e8c89066}
+.kite-v17 .v14-difficulty>button.selected>span{color:#16362a;background:#ddc58c}
+.kite-v17 .v14-start-panel .primary-game{background:linear-gradient(155deg,#f3d9a3,#d5ae6a);color:#18362c;border-color:#ffe8b9;box-shadow:0 3px 0 #836d46}
+.kite-v17 .v11-fact{background:radial-gradient(ellipse at top,#fff4d6,#f0e2c6 65%);border-color:#ffe5a7}
+.kite-v17 .v11-fact .v11-prize{animation:kcTreasure 1.8s ease-in-out infinite alternate}
+@keyframes kcTreasure{from{transform:translateY(-3px) rotate(-5deg);filter:drop-shadow(0 0 12px #edba58)}to{transform:translateY(3px) rotate(5deg);filter:drop-shadow(0 0 26px #e6b353)}}
+@media(max-height:650px){.kite-v17 .v14-start-panel h2{font-size:28px!important}.kite-v17 .v11-header{height:calc(42px + env(safe-area-inset-top,0px))}}
+@media(prefers-reduced-motion:reduce){.kc-discovery-flash,.kite-v17 .v11-player.pose-run,.kite-v17 .v11-fact .v11-prize{animation:none!important}.kc-discovery-flash{display:none}}
