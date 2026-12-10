@@ -1,0 +1,56 @@
+import React from 'react';
+export const KITE_WORLDS=[
+ ['Kabul','Daken van de oude stad','#e5b982','#b86e4e','#517f78','#e6b36a'],
+ ['Bamyan','Vallei van de bergen','#e3c9a3','#b58c69','#648b91','#dfac61'],
+ ['Herat','De blauwe stad','#e0bf8a','#a46c4c','#3e8790','#dbba74'],
+ ['Mazar','Tuin van de blauwe koepels','#e8c99e','#be8057','#367d89','#e9ad5b'],
+ ['Panjshir','Langs de groene rivier','#c9d2a0','#849568','#527d76','#eed299'],
+ ['Kandahar','De granaatappeltuinen','#e3b989','#ac5e4d','#61796d','#f2c56b'],
+ ['Ghazni','De oude torens','#e1b794','#93654f','#658689','#e9c07b'],
+ ['Badakhshan','Boven de wolken','#d2d7cd','#9b9d92','#536f81','#f5dba4'],
+ ['Nuristan','Houten huizen in de bergen','#d3c09d','#95684b','#4a7768','#e6bc7e'],
+ ['Band-e Amir','De turquoise meren','#e5cda9','#b18465','#428d9d','#f1c778']
+];
+export function KiteScenery({worldIndex,platforms,ladders,kites,found,player,worldWidth,camera,background}){
+ const [city,,sand,clay,teal,gold]=KITE_WORLDS[worldIndex]||KITE_WORLDS[0];
+ const seed=(n)=>((n*7919+(worldIndex+1)*1013)%997)/997;
+ const bands=Array.from({length:24},(_,i)=>({x:i*77-60,w:65+seed(i+2)*48,h:35+seed(i+6)*135}));
+ return <>
+ <div className="ka-sky" style={{backgroundImage:'linear-gradient(180deg,#f9dfad18,#bdd9d64d 65%,#f0ca9e70),url("'+background+'")',backgroundPosition:`calc(50% - ${camera*.12}px) center`}}/>
+ <div className="ka-world" style={{width:worldWidth,transform:`translate3d(${-camera}px,0,0)`}}>
+ <svg className="ka-landscape" viewBox="0 0 1536 717" preserveAspectRatio="none" aria-hidden="true">
+ <defs>
+ <linearGradient id="kaWall" x2="0" y2="1"><stop stopColor={sand}/><stop offset="1" stopColor={clay}/></linearGradient>
+ <linearGradient id="kaShade" x2="1" y2="1"><stop stopColor="#f4d6aa"/><stop offset="1" stopColor="#86543c"/></linearGradient>
+ <linearGradient id="kaRoof" x2="0" y2="1"><stop stopColor="#f6dbac"/><stop offset=".18" stopColor={gold}/><stop offset=".25" stopColor={clay}/><stop offset="1" stopColor="#674634"/></linearGradient>
+ <linearGradient id="kaDoor" x2="0" y2="1"><stop stopColor="#243f3d"/><stop offset="1" stopColor={teal}/></linearGradient>
+ <linearGradient id="kaGround" x2="0" y2="1"><stop stopColor="#d7bb88"/><stop offset="1" stopColor="#947454"/></linearGradient>
+ <pattern id="kaBrick" width="38" height="19" patternUnits="userSpaceOnUse"><path d="M0 0H38M0 19H38M19 0v9.5M0 9.5H38M0 9.5V19M38 9.5V19" stroke="#67432f" strokeOpacity=".13" strokeWidth="1" fill="none"/></pattern>
+ <pattern id="kaTile" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill={teal}/><path d="M10 1 19 10 10 19 1 10Z" fill="none" stroke="#f5dcb0" strokeOpacity=".8" strokeWidth="1.6"/><circle cx="10" cy="10" r="2" fill={gold}/></pattern>
+ <radialGradient id="kaGlow"><stop stopColor="#ffe6a3" stopOpacity=".85"/><stop offset="1" stopColor="#ffe6a3" stopOpacity="0"/></radialGradient>
+ </defs>
+ <g opacity=".40" fill="#6d8680">{bands.map((b,i)=><g key={i}><rect x={b.x} y={650-b.h} width={b.w} height={b.h}/><path d={`M${b.x-5} ${650-b.h}h${b.w+10}v-5h-${b.w+10}z`} fill="#d0bd9b"/>{i%4===0&&<path d={`M${b.x+10} ${650-b.h}q${b.w/2-10} -65 ${b.w-20} 0z`} fill={teal}/>}</g>)}</g>
+ {platforms.filter(p=>p.level>0).slice().sort((a,b)=>a.level-b.level).map((p,i)=>{
+ const w=p.x2-p.x1,x=p.x1,y=p.y,ht=p.level===3?116:132,columns=Math.max(2,Math.floor(w/105));
+ return <g key={p.id} className="ka-building">
+ <path d={`M${x+4} ${y+8}h${w-8}v${ht}l-20 12h-${w-28}z`} fill="#503e31" opacity=".23"/>
+ <rect x={x+8} y={y+9} width={w-16} height={ht} rx="2" fill="url(#kaWall)" stroke="#936746" strokeWidth="1.3"/>
+ <rect x={x+8} y={y+9} width={w-16} height={ht} fill="url(#kaBrick)"/>
+ <rect x={x+w-21} y={y+9} width="13" height={ht} fill="#6c4735" opacity=".28"/>
+ <rect x={x+10} y={y+27} width={w-20} height="7" fill="url(#kaTile)" opacity=".86"/>
+ {Array.from({length:columns},(_,j)=>{const cx=x+(j+.5)*w/columns,wy=y+51;return <g key={j}><path d={`M${cx-25} ${wy+64}v-43q25 -42 50 0v43z`} fill="#845b40"/><path d={`M${cx-20} ${wy+61}v-40q20 -31 40 0v40z`} fill="url(#kaDoor)" stroke="#f6d8a1" strokeWidth="2"/><path d={`M${cx} ${wy+9}v51M${cx-18} ${wy+37}h36`} stroke="#bfa775" strokeWidth="2"/><path d={`M${cx-26} ${wy+64}h52v5h-52z`} fill="#e1bd89"/></g>})}
+ <rect x={x} y={y-3} width={w} height="16" rx="3" fill="url(#kaRoof)" stroke="#8f603c" strokeWidth=".8"/>
+ <path d={`M${x+4} ${y-2}h${w-8}`} stroke="#ffedc5" strokeWidth="3" strokeLinecap="round"/>
+ <g fill="#e2bc8c" stroke="#936744" strokeWidth=".8">{Array.from({length:Math.floor(w/47)},(_,j)=><rect key={j} x={x+8+j*47} y={y+14} width="30" height="5" rx="1"/>)}</g>
+ {i%2===0&&<g transform={`translate(${x+w-43} ${y-4})`}><path d="M-17 0h34l-5 -23h-24z" fill="#b46e4a"/><path d="M0 -22q-30 -18 -14 -40q18 4 14 40q20 -35 29 -15q-5 20 -29 15" fill="#5a8265" stroke="#416c52" strokeWidth="2"/></g>}
+ </g>})}
+ <rect x="0" y="669" width="1536" height="48" fill="url(#kaGround)"/>
+ <rect x="0" y="671" width="1536" height="46" fill="url(#kaBrick)"/><path d="M0 670H1536" stroke="#f8dfa9" strokeWidth="4"/>
+ <g opacity=".84">{[95,615,1100,1480].map((x,i)=><g key={i} transform={`translate(${x} 669)`}><path d="M-10 0Q-5 -36 2 -76" stroke="#70513a" strokeWidth="7" fill="none"/><path d="M2 -58q-40 4 -48 -24q40 -22 48 24q-15 -54 8 -68q35 20 -8 68q26 -40 52 -22q-5 34 -52 22" fill={i%2?teal:'#67875a'} stroke="#456b50" strokeWidth="1.4"/></g>)}</g>
+ {ladders.map(l=><g key={l.id} transform={`translate(${l.x} ${l.top})`}><path d={`M-20 0v${l.bottom-l.top}M20 0v${l.bottom-l.top}`} stroke="#503e2d" strokeWidth="9" strokeLinecap="round"/><path d={`M-20 0v${l.bottom-l.top}M20 0v${l.bottom-l.top}`} stroke="#d5aa6e" strokeWidth="5" strokeLinecap="round"/>{Array.from({length:Math.floor((l.bottom-l.top)/22)},(_,i)=><path key={i} d={`M-19 ${12+i*22}h38`} stroke="#b5804e" strokeWidth="6" strokeLinecap="round"/>)}</g>)}
+ {kites.filter(k=>!found.has(k.id)).map((k,i)=><g key={k.id} transform={`translate(${k.x} ${k.y})`}><circle r="65" fill="url(#kaGlow)"/><g className="ka-floating" style={{animationDelay:`${i*.35}s`}}><path d="M0 32q-18 17 2 31t-5 31" fill="none" stroke="#f4d9a1" strokeWidth="3" strokeLinecap="round"/><path d="M0 -40 30 -9 0 35 -30 -9Z" fill={['#bd6047','#387f83','#d6a049'][i]} stroke="#fff0c9" strokeWidth="3"/><path d="M0 -40V35M-30 -9H30" stroke="#fff3d4" strokeWidth="2"/><path d="M0 -40 0 -9 30 -9Z" fill="#ffe2a0" opacity=".65"/><path d="M-30 -9 0 -9 0 35Z" fill="#493e3a" opacity=".2"/><path d="M-10 57 10 61 0 51Z M-12 77 9 83 0 71Z" fill={gold}/></g></g>)}
+ </svg>
+ </div>
+ <div className="ka-sunwash"/><div className="ka-wind" aria-hidden="true">{Array.from({length:9},(_,i)=><i key={i} style={{top:`${9+i*9}%`,left:`${seed(i+9)*100}%`,animationDelay:i+'s'}}/>)}</div>
+ </>;
+}
