@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {KITE_WORLDS} from './KiteScenery.jsx';
 
 // Orthographic camera: gameplay stays pixel-aligned with the existing collision plane.
@@ -60,6 +61,11 @@ function build(scene,world,platforms,ladders,kites){
  if([2,3].includes(world)){const x=1160,z=-265,y=Y(540);box(x,y+80,z,180,160,100,farMat);mesh(sphere,tile,x,y+160,z,95,80,54);for(let dx of [-130,130]){mesh(cylinder,farBlue,x+dx,y+100,z,16,220,16);mesh(cone,trim,x+dx,y+225,z,23,35,23)}}
  if(world===6){for(let x of [430,1110]){mesh(new T.CylinderGeometry(25,41,300,9),farMat,x,Y(620)+150,-270);for(let y=Y(620)+30;y<Y(620)+290;y+=36)mesh(cylinder,trim,x,y,-270,33,5,33)}}
  if(world===8){for(let x of [210,780,1300]){box(x,Y(520)+50,-240,120,100,82,wood);const roof=mesh(cone,farRoof,x,Y(520)+130,-240,100,75,64);roof.rotation.y=Math.PI/4}}
+ // Batch static architecture by material; this keeps the mobile GPU draw-call count low.
+ const batches=new Map(),originals=new Set();
+ for(const o of meshes){o.updateMatrix();let g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(o.matrix);if(!batches.has(o.material))batches.set(o.material,[]);batches.get(o.material).push(g);originals.add(o.geometry);group.remove(o)}
+ for(const [mat,geos] of batches){const merged=mergeGeometries(geos,false);if(merged){const o=new T.Mesh(merged,mat);o.castShadow=true;o.receiveShadow=true;group.add(o)}geos.forEach(g=>g.dispose())}
+ originals.forEach(g=>g.dispose());
  // Collectibles are lit, animated, three-dimensional paper diamonds.
  const prizes=new Map();const colors=['#d65d4e','#2a8e97','#e5b53f'];
  kites.forEach((k,i)=>{const g=new T.Group();g.position.set(k.x,Y(k.y),35);group.add(g);const geom=new T.BufferGeometry();geom.setAttribute('position',new T.Float32BufferAttribute([0,44,0,-31,5,0,0,3,10,0,44,0,0,3,10,31,5,0,-31,5,0,0,-39,0,0,3,10,31,5,0,0,3,10,0,-39,0],3));geom.computeVertexNormals();const mat=new T.MeshStandardMaterial({color:colors[i%3],roughness:.72,side:T.DoubleSide,emissive:colors[i%3],emissiveIntensity:.13});const diamond=new T.Mesh(geom,mat);g.add(diamond);const ribs=new T.LineSegments(new T.EdgesGeometry(geom),new T.LineBasicMaterial({color:'#fff0c8'}));g.add(ribs);const tail=new T.Line(new T.BufferGeometry().setFromPoints(Array.from({length:16},(_,j)=>new T.Vector3(Math.sin(j*.55)*8,-39-j*4,-1))),new T.LineBasicMaterial({color:'#fce7b6'}));g.add(tail);prizes.set(k.id,g)});
@@ -72,8 +78,8 @@ export function KiteCinema({worldIndex,platforms,ladders,kites,found,worldWidth,
  useEffect(()=>{const el=mount.current;if(!el)return;let renderer,scene,view,raf,alive=true,observer;
  const dispose=()=>{alive=false;cancelAnimationFrame(raf);observer?.disconnect();if(renderer){renderer.domElement.removeEventListener('webglcontextlost',lost);renderer.dispose();renderer.domElement.remove()}if(scene){const geometries=new Set(),materials=new Set(),textures=new Set();scene.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material){for(const m of Array.isArray(o.material)?o.material:[o.material]){materials.add(m);if(m.map)textures.add(m.map)}}});geometries.forEach(x=>x.dispose());materials.forEach(x=>x.dispose());textures.forEach(x=>x.dispose())}engine.current=null};
  const lost=e=>{e.preventDefault();alive=false;cancelAnimationFrame(raf);onReady(false)};
- try{renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.28;el.appendChild(renderer.domElement);renderer.domElement.addEventListener('webglcontextlost',lost);
- scene=new T.Scene();scene.add(new T.HemisphereLight('#fff0d3','#506c70',2.2));const sun=new T.DirectionalLight('#ffd29a',2.7);sun.position.set(-400,850,650);scene.add(sun);const fill=new T.DirectionalLight('#a5d6e8',.8);fill.position.set(550,250,-500);scene.add(fill);
+ try{renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;el.appendChild(renderer.domElement);renderer.domElement.addEventListener('webglcontextlost',lost);
+ scene=new T.Scene();scene.add(new T.HemisphereLight('#fff0d3','#506c70',1.45));const sun=new T.DirectionalLight('#ffd29a',2.3);sun.position.set(100,1150,750);sun.target.position.set(768,300,0);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-1050,right:1050,top:850,bottom:-850,near:1,far:3000});sun.shadow.normalBias=1.4;sun.shadow.bias=-.0002;scene.add(sun,sun.target);const fill=new T.DirectionalLight('#a5d6e8',.8);fill.position.set(550,250,-500);scene.add(fill);
  view=new T.OrthographicCamera(-200,200,H/2,-H/2,1,3500);const art=build(scene,worldIndex,platforms,ladders,kites);engine.current={renderer,scene,view,art};let lastW=0,lastH=0,lastDraw=0;
  const draw=(time)=>{if(!alive)return;raf=requestAnimationFrame(draw);if(time-lastDraw<25)return;lastDraw=time;try{const p=latest.current,v=p.viewport;if(!v.w||!v.h)return;if(v.w!==lastW||v.h!==lastH){renderer.setSize(v.w,v.h,false);lastW=v.w;lastH=v.h}
  const visible=W*v.w/p.worldWidth,cx=W*(p.camera+v.w/2)/p.worldWidth,cy=H/(2*COS);view.left=-visible/2;view.right=visible/2;view.top=H/2;view.bottom=-H/2;view.position.set(cx,cy+SIN*1250,COS*1250);view.lookAt(cx,cy,0);view.updateProjectionMatrix();
