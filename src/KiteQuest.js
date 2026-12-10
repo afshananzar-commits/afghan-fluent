@@ -13,7 +13,7 @@ export function questLayout(worldIndex,roundSeed){
    {id:'uL',x1:165,x2:715,y:upY,level:2},{id:'uR',x1:790,x2:1470,y:upY,level:2},
    {id:'tL',x1:290,x2:845,y:topY,level:3},{id:'tR',x1:930,x2:1445,y:topY,level:3}].map(p=>({...p,id:zone+'-'+p.id,x1:p.x1+ox,x2:p.x2+ox}));
   platforms.push(...local);
-  const links=zone===0?[[null,local[0],320],[local[0],local[2],500],[local[2],local[4],670]]:[[null,local[1],1120],[local[1],local[3],970],[local[3],local[5],1300]];
+  const links=zone===0?[[null,local[0],320],[local[0],local[2],500],[local[2],local[4],670]]:[[null,local[1],1160],[local[1],local[3],950],[local[3],local[5],1300]];
   links.forEach(([low,high,x],i)=>{const xx=ox+x+Math.floor((rnd()-.5)*24);ladders.push({id:'lad-'+zone+'-'+i,x:xx,top:high.y,bottom:low?.y||670,w:48,from:low?.id||'ground',to:high.id})});
   const targets=zone===0?[local[0],local[3],local[4]]:[local[1],local[2],local[5]];
   targets.forEach((p,i)=>{const mouths=ladders.filter(l=>l.to===p.id||l.from===p.id);const spots=[p.x1+95,(p.x1+p.x2)/2,p.x2-95];spots.sort((a,b)=>Math.min(...mouths.map(l=>Math.abs(b-l.x)),9999)-Math.min(...mouths.map(l=>Math.abs(a-l.x)),9999));kites.push({id:zone*3+i+1,x:spots[0],y:p.y-62,platform:p.id})});
@@ -27,6 +27,6 @@ export function questWords(vocab,worldIndex,roundSeed){
  const all=vocab.filter(w=>w.status==='VALIDATED'&&w.dutch&&w.spoken&&!String(w.spoken).includes('/')&&String(w.dutch).trim());
  const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
  const theme=QUEST_THEMES[worldIndex]||QUEST_THEMES[0],pool=all.filter(w=>theme[1].includes(w.category)),unique=(a,key)=>[...new Map(a.map(x=>[String(x[key]).toLowerCase().trim(),x])).values()];
- const selected=unique([...shuffle(pool),...shuffle(all)],'dutch').slice(0,QUEST_TARGET);
- return selected.map((word,i)=>{const reverse=i%2===1,field=reverse?'spoken':'dutch',correct=word[field];const distract=unique([...shuffle(pool),...shuffle(all)],field).filter(w=>String(w[field]).toLowerCase().trim()!==String(correct).toLowerCase().trim()&&w.dutch!==word.dutch&&w.spoken!==word.spoken).slice(0,2);return {word,reverse,correct,options:shuffle([correct,...distract.map(w=>w[field])])}});
+ const selected=[...new Map([...shuffle(all),...shuffle(pool)].map(x=>[String(x.dutch).toLowerCase().trim(),x])).values()];const preferred=shuffle(selected.filter(x=>theme[1].includes(x.category))),extra=shuffle(selected.filter(x=>!theme[1].includes(x.category)));const chosen=[...preferred,...extra].slice(0,QUEST_TARGET);
+ return chosen.map((word,i)=>{const reverse=i%2===1,field=reverse?'spoken':'dutch',correct=word[field];const distract=unique([...shuffle(pool),...shuffle(all)],field).filter(w=>String(w[field]).toLowerCase().trim()!==String(correct).toLowerCase().trim()&&w.dutch!==word.dutch&&w.spoken!==word.spoken).slice(0,2);return {word,reverse,correct,options:shuffle([correct,...distract.map(w=>w[field])])}});
 }
