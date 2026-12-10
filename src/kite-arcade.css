@@ -1,0 +1,44 @@
+
+/* The Kite Journey — cinematic art, physical architecture and quiet editorial UI. */
+.kite-v16{--ka-ink:#19392f;--ka-gold:#e8c788;--ka-paper:#fcf1d8;background:#183830}
+.kite-v16 .v11-header{height:calc(52px + env(safe-area-inset-top,0px));background:#183830;border-bottom:1px solid #e4c3842b}
+.kite-v16 .v11-header strong{font-size:clamp(20px,5vw,25px);letter-spacing:-.7px;font-weight:600}
+.kite-v16 .v11-header small{letter-spacing:.22em;font-size:8px;color:#e3c18c}
+.ka-sky{position:absolute;inset:0;background-size:auto 100%;background-repeat:repeat-x;filter:saturate(.88) contrast(.87);pointer-events:none}
+.ka-world,.ka-actors{position:absolute;top:0;left:0;height:100%;will-change:transform;pointer-events:none}
+.ka-world{z-index:3}.ka-landscape{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 3px 4px #47392925)}
+.ka-actors{z-index:6}.kite-v16 .ka-actors:after{display:none!important}.ka-sunwash{position:absolute;inset:0;z-index:8;pointer-events:none;background:radial-gradient(ellipse at 10% 0%,#ffe4a629,transparent 65%),linear-gradient(180deg,#f6d29a11,transparent 55%,#332e2228)}
+.ka-floating{transform-box:fill-box;transform-origin:center;animation:kaFloat 2.4s ease-in-out infinite alternate}
+@keyframes kaFloat{0%{transform:translateY(-3px) rotate(-5deg)}100%{transform:translateY(4px) rotate(6deg)}}
+.ka-wind{position:absolute;inset:0;z-index:9;pointer-events:none;overflow:hidden}.ka-wind i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff1c8;box-shadow:0 0 7px #fff2bd;opacity:0;animation:kaDrift 7s linear infinite}
+@keyframes kaDrift{0%{opacity:0;transform:translate(-20px,8px)}20%{opacity:.7}80%{opacity:.45}100%{opacity:0;transform:translate(130px,-28px)}}
+.ka-player-shadow{position:absolute;z-index:12;width:5.5%;height:1.9%;border-radius:50%;background:#2f211e7a;filter:blur(3px);transform:translate(-50%,-50%)}
+.kite-v16 .v11-player{filter:drop-shadow(0 3px 2px #30241c70)}.kite-v16 .v11-player.ka-invulnerable{animation:kaBlink .23s steps(2) infinite}
+@keyframes kaBlink{50%{opacity:.48!important}}
+.kite-v16 .kite15-mission,.kite-v16 .kite15-clock{border-radius:12px;background:#1a3b32ed;border:1px solid #e7ce9a70;min-height:44px;box-shadow:0 4px 8px #18352d33}
+.kite-v16 .kite15-mission small,.kite-v16 .kite15-clock small{font-size:7px;letter-spacing:.16em}.kite-v16 .kite15-kites img{width:19px;height:25px}
+.kite-v16 .v11-controls{background:#193a31;padding-top:10px;justify-content:space-between}
+.kite-v16 .v11-controls button{border-radius:50%;width:61px;height:61px;background:linear-gradient(145deg,#52725e,#294a3b);box-shadow:0 4px 0 #112c25,inset 0 1px 0 #ffffff35;border:1px solid #aeb99566}
+.kite-v16 .v11-controls .v11-action{width:76px;height:64px;border-radius:22px;background:linear-gradient(160deg,#f3d9a2,#d2ab67)!important}.kite-v16 .v11-action small{font-size:8px}.kite-v16 .v11-action.ready{animation:kaReady 1.25s infinite alternate}
+@keyframes kaReady{to{box-shadow:0 0 0 5px #f4d38b30,0 4px 0 #112c25}}
+.kite-v16 .v11-overlay{background:linear-gradient(180deg,#102c2580,#102c25cf 90%);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.kite-v16.phase-select .v11-overlay{background:linear-gradient(180deg,#18352b08 0%,#18352b65 25%,#18352bf5 100%);backdrop-filter:none}
+.kite-v16 .v11-panel{position:relative;background:linear-gradient(145deg,#fff8e6,#f3e5c9);border-radius:24px;border:1px solid #f6e2b9;box-shadow:0 18px 64px #0e29249c;overflow:auto}
+.kite-v16 .v14-start-panel{padding:18px!important;align-self:end!important;margin:0 0 3px}
+.kite-v16 .v14-start-panel>small{font-size:9px;color:#9e6d41;letter-spacing:.22em;display:block;margin-top:8px}
+.kite-v16 .v14-start-panel h2{font-size:clamp(31px,9vw,44px)!important;letter-spacing:-1.6px;line-height:1!important;margin:4px 0!important;font-weight:600;color:#254c39}
+.ka-intro-kicker{display:flex;justify-content:center;align-items:center;font-size:8px;font-weight:800;letter-spacing:.16em;color:#52725b;border-bottom:1px solid #dfcfac;padding-bottom:7px}
+.kite-v16 .v14-start-panel p{max-width:290px;margin:6px auto 10px;font-size:11px;color:#726b5a}
+.kite-v16 .v11-characters{gap:9px;margin:7px 0}.kite-v16 .v11-characters button{border-radius:14px;background:linear-gradient(#f3ead6,#e9d8b8);min-height:96px}.kite-v16 .v11-characters button.selected{background:linear-gradient(#eef1df,#dce6cc);border-color:#6d8b62}.kite-v16 .v11-characters img{height:72px}
+.kite-v16 .v14-difficulty{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0 10px}.kite-v16 .v14-difficulty>small{grid-column:1/-1;text-align:left}.kite-v16 .v14-difficulty>button{display:flex;flex-direction:column;justify-content:center;text-align:center;gap:3px;min-height:76px;padding:7px 3px;border-radius:11px}.kite-v16 .v14-difficulty>button>span{width:19px;height:19px;font-size:9px}.kite-v16 .v14-difficulty>button b{font-size:10px}.kite-v16 .v14-difficulty>button small{font-size:8px;line-height:1.2;color:#746e60}.kite-v16 .v14-difficulty>button.selected{background:#e2ead7;border-color:#78906c}
+.kite-v16 .v11-panel .primary-game{border-radius:13px;font-size:13px;font-weight:750;min-height:45px;background:linear-gradient(145deg,#4a7957,#28543e);border:1px solid #527b53}
+.ka-sound-toggle{display:flex;align-items:center;justify-content:center;gap:8px;margin:10px auto 15px;border:1px solid #d5c7a6;background:#f1e7d0;color:#315b44;border-radius:12px;padding:9px 16px;font-weight:700;font-size:12px}.ka-sound-toggle svg{width:16px}
+.kite-v16 .v11-fact{isolation:isolate}.ka-reward-rays{position:absolute;z-index:-1;top:-130px;left:50%;width:400px;height:400px;transform:translateX(-50%);border-radius:50%;background:repeating-conic-gradient(from 6deg,#f3c97135 0deg 8deg,transparent 8deg 26deg);mask-image:radial-gradient(#000 10%,transparent 68%);animation:kaReward 28s linear infinite;pointer-events:none}
+@keyframes kaReward{to{transform:translateX(-50%) rotate(360deg)}}
+.kite-v16 .v11-fact .v11-prize{height:96px;filter:drop-shadow(0 0 20px #ecb952aa)}.kite-v16 .v11-ribbon{font-size:9px;letter-spacing:.17em;background:#e8d5a5;color:#5d5c38}
+.ka-chapters{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:8px 0 15px}.ka-chapters span{display:grid;place-items:center;aspect-ratio:1.6;border-radius:7px;font-size:10px;font-weight:750;background:#e9dfc8;border:1px solid #ddd0b4;color:#a89c83}.ka-chapters .current{border:2px solid #bca56f;color:#5c7050}.ka-chapters .complete{background:#dbe7cf;border-color:#879e70;color:#355b41}
+.kite-v16 .kite15-map{background:#193a31}.kite-v16 .kite15-map svg{height:25px}
+@media(min-height:760px){.kite-v16.phase-select .v14-start-panel{margin-bottom:20px}.kite-v16 .v14-start-panel{padding:22px!important}.kite-v16 .v11-characters img{height:105px}.kite-v16 .v11-characters button{min-height:128px}}
+@media(max-height:650px){.kite-v16 .v14-start-panel{padding:12px!important}.kite-v16 .v14-start-panel h2{font-size:27px!important}.kite-v16 .v11-characters img{height:49px}.kite-v16 .v11-characters button{min-height:68px}.kite-v16 .v14-difficulty>button{min-height:58px}.kite-v16 .v14-difficulty>button small{font-size:7.5px}.kite-v16 .v11-controls button{width:49px;height:49px}.kite-v16 .v11-controls .v11-action{height:49px}.kite-v16 .v11-fact .v11-prize{height:64px}}
+@media(orientation:landscape) and (max-height:550px){.kite-v16 .v14-start-panel{align-self:center!important;grid-template-columns:1fr 1.4fr}.kite-v16 .v14-start-panel .ka-intro-kicker{grid-column:1/-1}.kite-v16 .v14-start-panel .v11-characters{grid-row:5}.kite-v16 .v14-start-panel .v14-difficulty{grid-row:5}.kite-v16 .v11-controls{background:none}.kite-v16 .v11-fact .v11-prize{height:46px}.kite-v16 .ka-chapters{grid-template-columns:repeat(10,1fr);margin:4px 0}}
+@media(prefers-reduced-motion:reduce){.ka-floating,.ka-wind i,.ka-reward-rays,.kite-v16 .v11-action.ready{animation:none!important}}
