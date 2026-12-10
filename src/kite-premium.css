@@ -31,3 +31,7 @@
 .games-focus.kite-game-active{transform:none!important;overflow:visible!important;padding:0!important}
 .games-focus.kite-game-active>.focus-exit{display:none!important}
 body:has(.kite-v15){overflow:hidden!important;overscroll-behavior:none}
+
+/* The route overview occupies its own narrow strip; never hide ground-level play. */
+.kite-v15 .kite15-map{position:relative;flex:none;inset:auto;transform:none;width:auto;margin:0;padding:5px 16px 3px;border:0;border-top:1px solid #e6cc9930;border-radius:0;background:#1a3a31;box-shadow:none}.kite-v15 .kite15-map svg{height:27px}.kite-v15 .kite15-map-head{font-size:8px;color:#cbb990;letter-spacing:.1em}.kite-v15 .kite15-map svg .me{fill:#fff6e3}.kite-v15 .v11-stage{touch-action:pan-y!important}.kite-v15.phase-playing .v11-stage{touch-action:none!important}.kite-v15 .v11-overlay,.kite-v15 .v11-panel{touch-action:pan-y!important}
+@media(orientation:landscape) and (max-height:550px){.kite-v15 .kite15-map{position:absolute;bottom:8px;left:50%;width:32%;transform:translateX(-50%);border:1px solid #ffffff24;border-radius:12px;background:#19382ee0;z-index:25}.kite-v15 .kite15-map svg{height:20px}}
