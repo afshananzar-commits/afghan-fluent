@@ -43,3 +43,9 @@
 @keyframes kcTreasure{from{transform:translateY(-3px) rotate(-5deg);filter:drop-shadow(0 0 12px #edba58)}to{transform:translateY(3px) rotate(5deg);filter:drop-shadow(0 0 26px #e6b353)}}
 @media(max-height:650px){.kite-v17 .v14-start-panel h2{font-size:28px!important}.kite-v17 .v11-header{height:calc(42px + env(safe-area-inset-top,0px))}}
 @media(prefers-reduced-motion:reduce){.kc-discovery-flash,.kite-v17 .v11-player.pose-run,.kite-v17 .v11-fact .v11-prize{animation:none!important}.kc-discovery-flash{display:none}}
+
+.kc-glide{position:absolute;width:13%;height:13%;z-index:13;transform:translate(-50%,-50%);pointer-events:none;background:radial-gradient(ellipse at 50% 50%,#fdf1c533,transparent 58%);border-top:2px solid #ffefc7a6;border-radius:50%;filter:drop-shadow(0 0 7px #ffe2a1);animation:kcGlide .35s ease-in-out infinite alternate}
+.kc-glide:before,.kc-glide:after{content:"";position:absolute;left:8%;right:8%;height:30%;top:12%;border-top:1px solid #fff5d5c0;border-radius:50%}
+.kc-glide:after{top:29%;left:0;right:0;opacity:.5}
+@keyframes kcGlide{to{transform:translate(-50%,-53%) scale(1.09);opacity:.7}}
+@media(prefers-reduced-motion:reduce){.kc-glide{animation:none}}
