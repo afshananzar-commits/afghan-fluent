@@ -17,3 +17,15 @@
 @media(max-height:650px){.kq-word-image{width:52px;height:52px}.kite-v18 .kq-quiz{padding:10px 13px}.kq-options button{min-height:36px;font-size:13px;padding:6px 10px}.kq-options{gap:5px}.kite-v18 .kq-quiz h2{font-size:23px}.kite-v18 .kq-quiz .v11-listen{min-height:31px}}
 @media(orientation:landscape) and (max-height:550px){.kite-v18 .kq-quiz{width:min(580px,95%);display:grid;grid-template-columns:1fr 1.5fr;gap:3px 14px;align-items:center}.kq-quiz>.v11-ribbon,.kq-quiz>.kq-success,.kq-quiz>.kq-fact,.kq-quiz>.primary-game,.kq-quiz>.kq-try{grid-column:1/-1}.kq-quiz>.kq-options{grid-column:2;grid-row:2/6}.kq-quiz>.kq-word-image,.kq-quiz>small,.kq-quiz>h2,.kq-quiz>.v11-listen{grid-column:1}.kq-word-image{height:42px;width:42px;margin:0 auto}.kq-quiz h2{margin:0!important}}
 @media(prefers-reduced-motion:reduce){.kq-coin{animation:none}}
+
+/* Original Heroes: the painted illustrations are the character art in both graphics modes. */
+.kite-v19 .ko-hero{position:absolute;z-index:16;pointer-events:none;transform-origin:center bottom;display:block;width:auto;filter:drop-shadow(0 3px 2px #30241c55);overflow:visible}
+.ko-hero-art{width:100%;height:100%;display:block;overflow:visible;transform-origin:center 96%;transform:translateY(var(--ko-sway,0px)) rotate(var(--ko-pitch,0deg)) scaleX(var(--ko-dir,1));pointer-events:none}
+.kite-v19 .ko-climbing .ko-hero-art{transform-origin:88% 55%;transform:translateY(var(--ko-sway,0px)) rotate(var(--ko-pitch,0deg));filter:none}
+.kite-v19 .ko-invulnerable{animation:koInvulnerable .23s steps(2) infinite}
+@keyframes koInvulnerable{50%{opacity:.55}}
+.kite-v19 .ko-jump .ko-hero-art{transform-origin:center center}
+.kite-v19 .v11-characters img{height:82px;object-fit:contain;filter:drop-shadow(0 3px 4px #071a15a0)}
+@media(min-height:760px){.kite-v19 .v11-characters img{height:108px}}
+@media(max-height:650px){.kite-v19 .v11-characters img{height:50px}}
+@media(prefers-reduced-motion:reduce){.ko-hero-art{transform:scaleX(var(--ko-dir,1))}.kite-v19 .ko-climbing .ko-hero-art{transform:none}}
