@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useMemo} from 'react';
 export const KITE_WORLDS=[
  ['Kabul','Daken van de oude stad','#e5b982','#b86e4e','#517f78','#e6b36a'],
  ['Bamyan','Vallei van de bergen','#e3c9a3','#b58c69','#648b91','#dfac61'],
@@ -15,10 +15,7 @@ export function KiteScenery({worldIndex,platforms,ladders,kites,found,player,wor
  const [city,,sand,clay,teal,gold]=KITE_WORLDS[worldIndex]||KITE_WORLDS[0];
  const seed=(n)=>((n*7919+(worldIndex+1)*1013)%997)/997;
  const bands=Array.from({length:24},(_,i)=>({x:i*77-60,w:65+seed(i+2)*48,h:35+seed(i+6)*135}));
- return <>
- <div className="ka-sky" style={{backgroundImage:'linear-gradient(180deg,#f9dfad18,#bdd9d64d 65%,#f0ca9e70),url("'+background+'")',backgroundPosition:`calc(50% - ${camera*.12}px) center`}}/>
- <div className="ka-world" style={{width:worldWidth,transform:`translate3d(${-camera}px,0,0)`}}>
- <svg className="ka-landscape" viewBox="0 0 1536 717" preserveAspectRatio="none" aria-hidden="true">
+ const art=useMemo(()=>( <svg className="ka-landscape" viewBox="0 0 1536 717" preserveAspectRatio="none" aria-hidden="true">
  <defs>
  <linearGradient id="kaWall" x2="0" y2="1"><stop stopColor={sand}/><stop offset="1" stopColor={clay}/></linearGradient>
  <linearGradient id="kaShade" x2="1" y2="1"><stop stopColor="#f4d6aa"/><stop offset="1" stopColor="#86543c"/></linearGradient>
@@ -49,7 +46,11 @@ export function KiteScenery({worldIndex,platforms,ladders,kites,found,player,wor
  <g opacity=".84">{[95,615,1100,1480].map((x,i)=><g key={i} transform={`translate(${x} 669)`}><path d="M-10 0Q-5 -36 2 -76" stroke="#70513a" strokeWidth="7" fill="none"/><path d="M2 -58q-40 4 -48 -24q40 -22 48 24q-15 -54 8 -68q35 20 -8 68q26 -40 52 -22q-5 34 -52 22" fill={i%2?teal:'#67875a'} stroke="#456b50" strokeWidth="1.4"/></g>)}</g>
  {ladders.map(l=><g key={l.id} transform={`translate(${l.x} ${l.top})`}><path d={`M-20 0v${l.bottom-l.top}M20 0v${l.bottom-l.top}`} stroke="#503e2d" strokeWidth="9" strokeLinecap="round"/><path d={`M-20 0v${l.bottom-l.top}M20 0v${l.bottom-l.top}`} stroke="#d5aa6e" strokeWidth="5" strokeLinecap="round"/>{Array.from({length:Math.floor((l.bottom-l.top)/22)},(_,i)=><path key={i} d={`M-19 ${12+i*22}h38`} stroke="#b5804e" strokeWidth="6" strokeLinecap="round"/>)}</g>)}
  {kites.filter(k=>!found.has(k.id)).map((k,i)=><g key={k.id} transform={`translate(${k.x} ${k.y})`}><circle r="65" fill="url(#kaGlow)"/><g className="ka-floating" style={{animationDelay:`${i*.35}s`}}><path d="M0 32q-18 17 2 31t-5 31" fill="none" stroke="#f4d9a1" strokeWidth="3" strokeLinecap="round"/><path d="M0 -40 30 -9 0 35 -30 -9Z" fill={['#bd6047','#387f83','#d6a049'][i]} stroke="#fff0c9" strokeWidth="3"/><path d="M0 -40V35M-30 -9H30" stroke="#fff3d4" strokeWidth="2"/><path d="M0 -40 0 -9 30 -9Z" fill="#ffe2a0" opacity=".65"/><path d="M-30 -9 0 -9 0 35Z" fill="#493e3a" opacity=".2"/><path d="M-10 57 10 61 0 51Z M-12 77 9 83 0 71Z" fill={gold}/></g></g>)}
- </svg>
+ </svg>),[worldIndex,platforms,ladders,kites,found.size]);
+ return <>
+ <div className="ka-sky" style={{backgroundImage:'linear-gradient(180deg,#f9dfad18,#bdd9d64d 65%,#f0ca9e70),url("'+background+'")',backgroundPosition:`calc(50% - ${camera*.12}px) center`}}/>
+ <div className="ka-world" style={{width:worldWidth,transform:`translate3d(${-camera}px,0,0)`}}>
+ {art}
  </div>
  <div className="ka-sunwash"/><div className="ka-wind" aria-hidden="true">{Array.from({length:9},(_,i)=><i key={i} style={{top:`${9+i*9}%`,left:`${seed(i+9)*100}%`,animationDelay:i+'s'}}/>)}</div>
  </>;
